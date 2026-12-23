@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HrazCode menu</title>
+<!--
+  HrazCode tray menu. Shown in a frameless, transparent window of exactly 280 x 362 CSS px above the tray icon.
+
+  Python -> page:  window.renderMenu({ status: 'ok'|'warn'|'busy'|'bad'|'unknown', title, sub, hops, last_hop })
+                   (call before every show; the window is reused, so this also resets hover/focus)
+  Page -> Python:  pywebview.api.menu_action('open'|'hop'|'fix_all'|'power'|'quit'), pywebview.api.menu_close()
+                   optional pull on first load: pywebview.api.menu_state()
+  Every call is guarded, so the page also works with no API (preview).
+-->
+<style>
+  /* ==========================================================================
+     HrazCode 3.0 — Control Deck tray menu. System fonts only, fully offline.
+     ========================================================================== */
+  :root {
+    color-scheme: dark;
+    --panel: #0e1728;
+    --panel-2: #16233b;
+    --line: rgba(160, 196, 255, 0.12);
+    --line-2: rgba(160, 196, 255, 0.20);
+    --text: #eaf2ff;
+    --muted: #8fa2bf;
+    --dim: #5d6f8c;
+    --paper: #f5f9ff;
+    --amber: #ffb224;
+    --amber-hi: #ffc95a;
+    --amber-text: #ffd071;
+    --amber-ink: #1b1200;
+    --accent: #4fe3ff;
+    --accent-lo: #1fb3d6;
+    --accent-text: #8deeff;
+    --accent-soft: rgba(79, 227, 255, 0.12);
+    --accent-line: rgba(79, 227, 255, 0.40);
+    --ok: #3ee6a4;
+    --warn: #ff9d45;
+    --bad: #ff5f70;
+    --bad-text: #ffa4ae;
+    --bad-line: rgba(255, 95, 112, 0.42);
+    --info: #4fe3ff;
+    --tone: #5d6f8c;
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    --i-open: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 9h18'/></svg>");
+    --i-hop: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='5' cy='18' r='2'/><path d='M5 14v-3a6 6 0 0 1 12 0v4'/><path d='m14 12 3 3 3-3'/><path d='M14 19h6'/></svg>");
+    --i-wrench: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'/></svg>");
+    --i-power: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2v10'/><path d='M18.4 6.6a9 9 0 1 1-12.77.04'/></svg>");
+    --i-toggle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='6' width='20' height='12' rx='6'/><circle cx='16' cy='12' r='2.6'/></svg>");
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100vw; height: 100vh; background: #0b1322; overflow: hidden; }
+  body {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--text);
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+    cursor: default;
+  }
+  .frame { display: none; }
+
+  .menu {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(240px 130px at 0% 0%, color-mix(in srgb, var(--tone) 15%, transparent), transparent 72%),
+      linear-gradient(180deg, #111c31 0%, #0a1220 100%);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    transform-origin: 100% 100%;
+  }
+  .menu.enter { animation: menuFade 170ms var(--ease-out); }
+  .menu.leave { animation: menuFadeOut 120ms var(--ease-in) forwards; }
+  @keyframes menuFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes menuFadeOut { from { opacity: 1; } to { opacity: 0; } }
+  /* header and options slide in one after another */
+  .menu.enter .head, .menu.enter .item, .menu.enter .divider { animation: itemIn 420ms cubic-bezier(0.25, 0.8, 0.3, 1) both; }
+  .menu.enter .head { animation-delay: 40ms; }
+  .menu.enter .items > :nth-child(1) { animation-delay: 90ms; }
+  .menu.enter .items > :nth-child(2) { animation-delay: 125ms; }
+  .menu.enter .items > :nth-child(3) { animation-delay: 160ms; }
+  .menu.enter .items > :nth-child(4) { animation-delay: 190ms; }
+  .menu.enter .items > :nth-child(5) { animation-delay: 210ms; }
+  @keyframes itemIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+  .menu[data-status="ok"]   { --tone: var(--ok); }
+  .menu[data-status="warn"] { --tone: var(--warn); }
+  .menu[data-status="bad"]  { --tone: var(--bad); }
+  .menu[data-status="busy"] { --tone: var(--info); }
+  .menu[data-status="off"]  { --tone: var(--dim); }
+
+  /* Status header */
+  .head {
+    position: relative;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+    padding: 15px 16px 13px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .head::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 14px;
+    bottom: 14px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--tone);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--tone) 55%, transparent);
+  }
+  .menu[data-status="bad"] .head::before { background: repeating-linear-gradient(-45deg, var(--bad) 0 5px, #3a1d1c 5px 10px); }
+  .menu[data-status="busy"] .head::before { background: repeating-linear-gradient(-45deg, var(--info) 0 5px, #12303c 5px 10px); background-size: 100% 14.14px; animation: stripes 0.9s linear infinite; }
+  @keyframes stripes { to { background-position: 0 14.14px; } }
+  .mark { width: 38px; height: 38px; display: block; grid-row: span 2; filter: drop-shadow(0 4px 12px rgba(255, 178, 36, 0.26)); }
+  .brandline {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--display);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 20%, transparent); }
+  .menu[data-status="busy"] .dot { animation: pulse 0.9s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+  .state-word { color: var(--tone); }
+  .menu[data-status="unknown"] .state-word, .menu[data-status="off"] .state-word { color: var(--dim); }
+  .title {
+    margin-top: 3px;
+    font-family: var(--display);
+    font-size: 15.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sub {
+    grid-column: 2;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .textcol { min-width: 0; }
+
+  /* Items */
+  .items { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 8px; gap: 3px; }
+  .item {
+    height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+    box-shadow: inset 0 0 0 1px transparent;
+    transition: background-color 90ms var(--ease-out), box-shadow 90ms var(--ease-out), color 90ms var(--ease-out), transform 70ms var(--ease-out);
+  }
+  .item::before {
+    content: "";
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    background: var(--muted);
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+    transition: background-color 90ms var(--ease-out);
+  }
+  .item[data-action="open"]    { --icon: var(--i-open); }
+  .item[data-action="hop"]     { --icon: var(--i-hop); }
+  .item[data-action="fix_all"] { --icon: var(--i-wrench); }
+  .item[data-action="quit"]    { --icon: var(--i-power); }
+  .item[data-action="power"]   { --icon: var(--i-toggle); }
+  .item .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .hint {
+    font-family: var(--display);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .item.sel {
+    background: linear-gradient(90deg, var(--accent-soft), rgba(79, 227, 255, 0.03));
+    box-shadow: inset 0 0 0 1px var(--accent-line);
+    color: #ffffff;
+  }
+  .item.sel::before { background: var(--accent); }
+  .item.sel .hint { color: var(--muted); }
+  .item:active { transform: translateY(1px); }
+
+  /* "Fix everything" becomes the obvious action when something needs attention */
+  .item.urgent { color: var(--amber-text); }
+  .item.urgent::before { background: var(--amber); }
+  .item.urgent .hint {
+    color: var(--amber-ink);
+    background: linear-gradient(180deg, var(--amber-hi), var(--amber));
+    padding: 2px 7px 1px;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    box-shadow: 0 4px 12px rgba(255, 178, 36, 0.22);
+  }
+
+  .item.quit.sel {
+    background: linear-gradient(90deg, rgba(255, 95, 112, 0.14), rgba(255, 95, 112, 0.03));
+    box-shadow: inset 0 0 0 1px var(--bad-line);
+    color: var(--bad-text);
+  }
+  .item.quit.sel::before { background: var(--bad); }
+
+  .divider { height: 1px; background: var(--line); margin: 5px 8px; flex-shrink: 0; }
+  .item[hidden] { display: none; }
+  .item:disabled { cursor: default; }
+  .item:disabled .lbl, .item:disabled .hint, .item:disabled::before { opacity: 0.38; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu.enter, .menu.leave { animation-duration: 1ms; }
+    .menu.enter .head, .menu.enter .item, .menu.enter .divider { animation: none; }
+    .item, .item::before { transition-duration: 1ms; }
+    .head::before, .dot { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="menu" id="menu" data-status="unknown" role="menu" aria-label="HrazCode">
+    <div class="head">
+      <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M8 1 L92 1 L99 8 L99 92 L92 99 L8 99 L1 92 L1 8 Z" fill="#ffb224"/>
+        <rect x="22" y="17" width="15" height="66" fill="#08101c"/>
+        <rect x="63" y="17" width="15" height="66" fill="#08101c"/>
+        <rect x="37" y="42" width="26" height="16" fill="#08101c"/>
+      </svg>
+      <div class="textcol">
+        <div class="brandline"><span>HrazCode</span><span class="dot"></span><span class="state-word" id="stateWord"></span></div>
+        <div class="title" id="mTitle"></div>
+      </div>
+      <div class="sub" id="mSub"></div>
+    </div>
+    <div class="items" id="items">
+      <button class="item" role="menuitem" data-action="open"><span class="lbl" data-i18n="open"></span></button>
+      <button class="item" role="menuitem" data-action="hop"><span class="lbl" data-i18n="hop"></span><span class="hint" data-i18n="hopHint"></span></button>
+      <button class="item" role="menuitem" data-action="fix_all"><span class="lbl" data-i18n="fix"></span><span class="hint" id="fixHint"></span></button>
+      <button class="item power" role="menuitem" data-action="power"><span class="lbl" id="powerLbl" data-i18n="powerOff"></span></button>
+      <div class="divider" role="separator"></div>
+      <button class="item quit" role="menuitem" data-action="quit"><span class="lbl" data-i18n="quit"></span></button>
+    </div>
+  </div>
+
+<script>
+  const STRINGS = {
+    en: {
+      "open": "Open HrazCode",
+      "hop": "Get a new IP",
+      "hopHint": "~12 s",
+      "fix": "Fix everything",
+      "fixNeeded": "Needed",
+      "fixNone": "",
+      "quit": "Quit HrazCode",
+      "powerOff": "Turn HrazCode off",
+      "powerOn": "Turn HrazCode on",
+      "status.off": "Off",
+      "title.off": "HrazCode is off",
+      "sub.off": "OpenCode uses your normal connection",
+      "status.ok": "OK",
+      "status.warn": "Warning",
+      "status.busy": "Busy",
+      "status.bad": "Problem",
+      "status.unknown": "",
+      "title.ok": "Everything is working",
+      "title.warn": "Working, with warnings",
+      "title.busy": "Getting a new IP…",
+      "title.bad": "OpenCode needs attention",
+      "title.unknown": "Checking…",
+      "hops.0": "No new IPs yet",
+      "hops.1": "1 new IP so far",
+      "hops.n": "{n} new IPs so far",
+      "last": "last {time}"
+    },
+    es: {
+      "open": "Abrir HrazCode",
+      "hop": "Conseguir una IP nueva",
+      "hopHint": "~12 s",
+      "fix": "Arreglarlo todo",
+      "fixNeeded": "Hace falta",
+      "fixNone": "",
+      "quit": "Salir de HrazCode",
+      "powerOff": "Apagar HrazCode",
+      "powerOn": "Encender HrazCode",
+      "status.off": "Apagado",
+      "title.off": "HrazCode está apagado",
+      "sub.off": "OpenCode usa tu conexión normal",
+      "status.ok": "OK",
+      "status.warn": "Aviso",
+      "status.busy": "Trabajando",
+      "status.bad": "Problema",
+      "status.unknown": "",
+      "title.ok": "Todo funciona",
+      "title.warn": "Funciona, con avisos",
+      "title.busy": "Consiguiendo una IP nueva…",
+      "title.bad": "OpenCode necesita atención",
+      "title.unknown": "Comprobando…",
+      "hops.0": "Aún sin IPs nuevas",
+      "hops.1": "1 IP nueva",
+      "hops.n": "{n} IPs nuevas",
+      "last": "última {time}"
+    }
+  };
+  let LANG = "en";   // Python sends the language in renderMenu(state.lang) each time the menu opens
+  function t(key, vars) {
+    let s = (STRINGS[LANG] && key in STRINGS[LANG]) ? STRINGS[LANG][key] : (key in STRINGS.en ? STRINGS.en[key] : key);
+    if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+    return s;
+  }
+  const $ = (id) => document.getElementById(id);
+  const call = (name, ...args) => {
+    try {
+      const fn = window.pywebview && window.pywebview.api && window.pywebview.api[name];
+      if (typeof fn === "function") return Promise.resolve(fn(...args)).catch(() => undefined);
+    } catch (e) { /* API is optional */ }
+    return Promise.resolve(undefined);
+  };
+
+  function applyStrings() {
+    document.documentElement.lang = LANG;
+    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  }
+  applyStrings();
+  const items = () => Array.from(document.querySelectorAll(".item:not([hidden]):not(:disabled)"));
+  let sel = -1;
+  let acting = false;
+
+  function select(i, focus = true) {
+    const list = items();
+    sel = i < 0 ? -1 : (i + list.length) % list.length;
+    list.forEach((it, k) => it.classList.toggle("sel", k === sel));
+    if (focus && sel >= 0) list[sel].focus({ preventScroll: true });
+  }
+
+  function renderMenu(state) {
+    const s = state || {};
+    if (s.lang && STRINGS[s.lang] && s.lang !== LANG) { LANG = s.lang; applyStrings(); }
+    const status = ["ok", "warn", "busy", "bad", "off"].includes(s.status) ? s.status : "unknown";
+    $("menu").dataset.status = status;
+    $("stateWord").textContent = t("status." + status);
+    $("mTitle").textContent = s.title || t("title." + status);
+    $("mTitle").title = s.sub || "";
+    const hops = Number(s.hops) || 0;
+    let sub = hops === 0 ? t("hops.0") : hops === 1 ? t("hops.1") : t("hops.n", { n: hops });
+    if (s.last_hop) {
+      const time = new Date(s.last_hop * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      sub += " · " + t("last", { time });
+    }
+    const ownConnection = s.mode === "custom" || s.mode === "vpn";
+    $("mSub").textContent = ownConnection ? (s.sub || "") : sub;
+    const connection = document.querySelector('[data-action="hop"]');
+    connection.querySelector(".lbl").textContent = s.connection_action || t("hop");
+    connection.querySelector(".hint").textContent = ownConnection ? "" : t("hopHint");
+    const off = status === "off";
+    $("powerLbl").textContent = t(off ? "powerOn" : "powerOff");
+    if (off) $("mSub").textContent = t("sub.off");
+    // Off: nothing to fix and no IP to change. Greyed out (not hidden) so the menu keeps its shape.
+    ["hop", "fix_all"].forEach((a) => { document.querySelector(`[data-action="${a}"]`).disabled = off; });
+    const urgent = status === "bad" || status === "warn";
+    document.querySelector('[data-action="fix_all"]').classList.toggle("urgent", urgent);
+    $("fixHint").textContent = off ? "" : urgent ? t("fixNeeded") : t("fixNone");
+    // fresh state for a reused window: nothing hovered, no pending close, replay the entrance
+    acting = false;
+    clearTimeout(leaveTimer);
+    const menu = $("menu");
+    menu.classList.remove("leave", "enter");
+    void menu.offsetWidth;
+    menu.classList.add("enter");
+    select(-1, false);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+
+  let leaveTimer = null;
+  function closeMenu() {
+    const menu = $("menu");
+    if (menu.classList.contains("leave")) return;
+    menu.classList.remove("enter");
+    menu.classList.add("leave");
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(() => call("menu_close"), 150);
+  }
+  function act(action) {
+    if (acting) return;
+    acting = true;
+    call("menu_action", action);
+  }
+
+  document.querySelectorAll(".item").forEach((it) => {
+    it.addEventListener("mouseenter", () => select(items().indexOf(it), false));
+    it.addEventListener("click", () => { if (!it.disabled) act(it.dataset.action); });
+  });
+  $("items").addEventListener("mouseleave", () => select(-1, false));
+
+  document.addEventListener("keydown", (e) => {
+    const n = items().length;
+    if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); select(sel < 0 ? 0 : sel + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); select(sel < 0 ? n - 1 : sel - 1); }
+    else if (e.key === "Home") { e.preventDefault(); select(0); }
+    else if (e.key === "End") { e.preventDefault(); select(n - 1); }
+    else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (sel >= 0) act(items()[sel].dataset.action);
+    }
+  });
+  window.addEventListener("blur", closeMenu);
+  window.addEventListener("focus", () => { clearTimeout(leaveTimer); $("menu").classList.remove("leave"); });
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  window.renderMenu = renderMenu;
+  renderMenu(null);
+  // Optional pull once the API is there (Python normally pushes with renderMenu before each show)
+  function pull() { call("menu_state").then((st) => { if (st) renderMenu(st); }); }
+  if (window.pywebview && window.pywebview.api) pull();
+  else window.addEventListener("pywebviewready", pull);
+</script>
+</body>
+</html>

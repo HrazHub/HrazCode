@@ -22,8 +22,10 @@ It is free, open source (MIT), and has no ads, ranking, accounts or payments. Us
 | Modifies another app's files | On OpenCode **Desktop** only: patches its `app.asar` to (1) remove the "free limit reached" card that hides the chat box after HrazCode has already fixed the limit, (2) show the HrazCode wordmark and a few extras (voice typing, project icons). A backup is kept, it is skipped when OpenCode is running or uses asar integrity checks, and it can be turned off; Uninstall restores the original. | `src/desktop_brand.py`, `src/opencode_extras_js.py` |
 | Clears data in OpenCode's storage | Only the "free limit" lock entry, after a hop. Chats, projects and history are never changed or uploaded. To find stuck chats and check that "continue" arrived, HrazCode reads OpenCode's local database (message times, types and errors). | `src/auto_resume.py` (`clear_opencode_free_limit`) |
 | Downloads files | Only from known sources, and only when needed: the Tor Expert Bundle from torproject.org mirrors (if the user picks Tor), and whisper.cpp + a speech model from GitHub/Hugging Face (if the user turns on voice typing). | `src/tor_manager.py`, `src/opencode_extras.py` |
+| Downloads and replaces its own exe (auto-update) | HrazCode reads `latest.json` from `raw.githubusercontent.com/HrazHub/HrazCode/main`, requires a valid Ed25519 signature from HrazCode's release key over the version, SHA-256, size and URL, accepts only URLs under `github.com/HrazHub/HrazCode/releases/download/`, and checks the downloaded exe against its SHA-256 before saving it under `%LOCALAPPDATA%\HrazCode\update`. It is installed when you press **Update now** or on the next start when automatic updates are on: the old exe is renamed to `HrazCode.exe.old`, the verified one is copied into place and started, and the old file is removed on the next start. Automatic updates can be turned off in the app, and `HRAZCODE_NO_AUTOUPDATE=1` skips installing a staged update at startup. | `src/updater.py` |
+| Reads maintenance and announcement notices | Reads `notices.json` from `raw.githubusercontent.com/HrazHub/HrazCode/main` every 5 minutes and keeps the last good copy at `%LOCALAPPDATA%\HrazCode\notices.json`. Data is validated first (lengths, modes, HTTPS-only links, version range); ad entries are discarded and the old `openhop.cfd` server is disabled. Maintenance can show a banner or a maintenance screen and pause IP rotation while it lasts. | `src/notices.py` |
 
-HrazCode does **not** update itself in this build. There is no ranking, no ad delivery and no update gate.
+There is no ranking, no ad delivery and no forced update gate. Updates and maintenance notices come only from the public `HrazHub/HrazCode` repository on GitHub, and updates are verified against HrazCode's release key before they can run.
 
 What HrazCode does **not** do: no keylogging, no screen capture, no reading of passwords, cookies, browser data or files outside OpenCode/HrazCode, no remote shell, no crypto mining, no ads, no payments. It never asks for money.
 
@@ -32,9 +34,12 @@ What HrazCode does **not** do: no keylogging, no screen capture, no reading of p
 HrazCode connects to:
 
 - **OpenCode's own traffic**, through the chosen route (WARP / Tor / own proxy). HrazCode doesn't read or store it.
+- **GitHub (HrazHub/HrazCode)**: `raw.githubusercontent.com/HrazHub/HrazCode/main/latest.json` for update checks, `github.com/HrazHub/HrazCode/releases/download/...` for the signed exe, and `raw.githubusercontent.com/HrazHub/HrazCode/main/notices.json` for maintenance and announcements. These go straight to GitHub, not through a HrazCode server.
 - **No private HrazCode backend.** The old `openhop.cfd` endpoints are disabled in source, so there are no announcements, reports, ranking or ad requests.
 
-It does not check for updates, does not publish ranking data and does not fetch ads.
+It does not publish ranking data, does not fetch ads and does not use any third-party update, notice or analytics service.
+
+To turn maintenance off on a development PC, create an empty file at `%LOCALAPPDATA%\HrazCode\skip_maintenance.flag`.
 
 ## How to verify
 

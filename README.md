@@ -4,17 +4,15 @@
 
 HrazCode gives OpenCode a fresh internet address the moment the limit appears and tells it to continue, so your chat keeps going.
 
-## What's new in 3.1.0
+## What's new in 3.2.0
 
-- **Launch in Antigravity** — a new quick action asks which folder to open and launches Antigravity IDE there with OpenCode CLI already running in its integrated terminal, protected by HrazCode.
-- **One protected command** — it runs the same `opencode` command as Launch OpenCode CLI, so connection handling, limit handling and automatic continue work the same way. When a CLI chat hits the free limit, the continue goes to that window's live loopback server, so it appears right in the terminal.
-- **Existing launches stay** — Launch OpenCode Desktop and Launch OpenCode CLI are unchanged and sit beside the new action.
-- **Pick your folder, fresh window every time** — every click asks which folder to open, then starts Antigravity there in a new window and terminal using a fresh `.code-workspace` file. The last folder is remembered.
-- **English and Spanish** — new labels and a tooltip explain the action. If Antigravity IDE isn't installed, HrazCode shows a clear message.
-- **Version 3.1.0 everywhere** — the app, the exe properties and the setup wizard all report the same version.
-- **Reliable CLI launches** — both CLI actions start OpenCode's private server on a local loopback port through Zen Lane, so OpenCode 2.6.x opens its full terminal interface instead of stopping at a bare command prompt.
-- **Sessions stay put** — both CLI launches always use OpenCode's normal CLI profile and database, even if HrazCode was started from a terminal carrying the desktop app's private engine environment, and Launch OpenCode CLI opens in your home folder. Earlier chats stay listed when you reopen the terminal or an Antigravity window.
-- **Auto-continue in CLI windows** — when a chat in Launch OpenCode CLI or Launch in Antigravity hits the free limit, HrazCode sends `continue` to that window's own live loopback server, so the terminal shows the continue and the chat keeps going there.
+- **Automatic updates from GitHub** — HrazCode checks [HrazHub/HrazCode](https://github.com/HrazHub/HrazCode) in the background, downloads signed updates in seconds and offers **Update now**, or finishes on the next restart.
+- **Verified before running** — every `latest.json` must carry a valid Ed25519 signature from HrazCode's release key, the exe is downloaded only from this repository's GitHub Releases and is checked against its SHA-256.
+- **Maintenance shows itself** — when HrazHub/HrazCode publishes a maintenance notice, HrazCode shows the maintenance screen or banner on its own (and notifies from the tray) and pauses IP rotation while it lasts, so OpenCode keeps connecting without changing address.
+- **Updates under your control** — new switches for automatic updates and update notifications, plus **Check for updates** and an update bar, in English and Spanish.
+- **One-time re-enable** — earlier HrazCode versions forced updates off in saved settings. 3.2 turns automatic updates and their notifications on once, then respects your switches.
+- **No ads, no ranking** — ad notices are dropped before display, notice links only open in the browser over HTTPS, and maintenance data is validated before it is shown. The old `openhop.cfd` server stays disabled.
+- **Version 3.2.0 everywhere** — the app, the exe properties, the installer and the website all report the same version.
 
 See [CHANGELOG.md](CHANGELOG.md) for the complete list.
 
@@ -51,7 +49,7 @@ You do **not** need Python or any coding knowledge.
 3. **Run `HrazCode-Setup.exe`** and follow the wizard. It installs HrazCode for your user account, adds a Start Menu shortcut and can launch it when it finishes.
 4. **Use OpenCode as usual.**
 
-HrazCode does not update itself, and this build has no ranking, ads or update gate.
+HrazCode updates itself from [HrazHub/HrazCode](https://github.com/HrazHub/HrazCode) with signed releases, and shows maintenance notices from that repository automatically. There is no ranking, no ad delivery and no forced update gate.
 
 ## Everyday use
 
@@ -69,12 +67,18 @@ Closing the window with **X** keeps HrazCode running in the tray. Use **Quit Hra
 
 ### The window
 
-HrazCode 3.1 uses the **Control Deck** layout: a navigation rail on the left (a strip along the top in narrow windows) that follows your scroll position, a status console at the top, and the footer inspector that explains whatever your mouse is resting on.
+HrazCode 3.2 uses the **Control Deck** layout: a navigation rail on the left (a strip along the top in narrow windows) that follows your scroll position, a status console at the top, and the footer inspector that explains whatever your mouse is resting on.
 
 - **Simple**: is it working, launch OpenCode Desktop, the standalone CLI or Antigravity, get a new IP, protection on/off, token usage.
 - **Advanced**: adds the shield and connection sections, logs, error history, repair tools and settings to the same deck.
 - **Theme**: choose **Automatic**, **Dark** (deep navy) or **Light** (ice paper) in the settings.
-- **What's new**: click the version in the top bar, or open **Advanced → HrazCode app**, to read the 3.1.0 release notes.
+- **What's new**: click the version in the top bar, or open **Advanced → HrazCode app**, to read the 3.2.0 release notes.
+
+### Updates and maintenance
+
+- **Automatic updates** are on by default. HrazCode reads `latest.json` from `raw.githubusercontent.com/HrazHub/HrazCode/main`, verifies its Ed25519 signature and the exe's SHA-256, and downloads only from `github.com/HrazHub/HrazCode/releases/download/`. A verified update shows in the update bar with **Update now**, or installs by itself the next time HrazCode starts.
+- **You stay in control**: turn **Automatic updates** off under **Advanced → HrazCode app** to check only when you press **Check for updates**, and turn **Notify me when an update is ready** on or off separately. `HRAZCODE_NO_AUTOUPDATE=1` skips installing a staged update at startup.
+- **Maintenance notices** come from `raw.githubusercontent.com/HrazHub/HrazCode/main/notices.json` and are checked every 5 minutes. A `notice` mode shows a banner and popup, `block_soft` pauses the app with a "continue anyway" option, and `block` pauses the app and stops IP rotation until maintenance ends. `%LOCALAPPDATA%\HrazCode\skip_maintenance.flag` bypasses maintenance on a development PC.
 
 ### Launching OpenCode
 
@@ -110,6 +114,7 @@ Everything runs on your computer. To do its job, HrazCode:
 - points OpenCode at HrazCode's local connection (`127.0.0.1:41987`) through OpenCode's own settings;
 - runs two background helpers (one keeps the connection healthy, one watches for the limit), plus a "start with Windows" entry you can turn off;
 - creates a small local workspace under `%LOCALAPPDATA%\HrazCode\antigravity` and starts Antigravity IDE with it when you press **Launch in Antigravity** (only then);
+- checks GitHub for signed HrazCode updates and maintenance notices, keeps the verified update under `%LOCALAPPDATA%\HrazCode\update` and the last notices copy at `%LOCALAPPDATA%\HrazCode\notices.json`, and swaps its own exe when a verified update is installed;
 - while Launch OpenCode CLI or Launch in Antigravity is open, remembers that window's local OpenCode server under `%LOCALAPPDATA%\HrazCode\lane\servers` (its loopback port, process ID and that launch's random password) so automatic continue can reach the same terminal window; the record is removed when the window closes;
 - clears OpenCode Desktop's "free limit" lock after switching address, without touching your chats;
 - patches OpenCode Desktop's `app.asar` so the "free limit" card doesn't hide the chat box, and for the extras above (a backup is kept and restored on uninstall).

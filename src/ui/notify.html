@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HrazCode notice</title>
+<!--
+  HrazCode notification popup.
+
+  Meant for a small frameless, transparent, topmost, non-activating window in the bottom-right
+  corner (suggested window size 400 x 136 CSS px: a 360 x 96 card plus room for its shadow).
+
+  Use it either way:
+    - query string:  notify.html?kind=problem&title=...&body=...&action=Fix&id=abc&timeout=0
+    - JavaScript:    showNotice({ kind: "hop", title: "...", body: "...", action_label: "Open", id: "abc", timeout: 8000, lang: "es" })
+
+  kind: problem | hop | update | info   (missing title/body fall back to a sensible default per kind)
+  timeout: ms before it fades out by itself; 0 = stays until closed. Default: problems stay, others 8 s.
+
+  Optional backend hooks (only called if they exist; the page works without any pywebview API):
+    window.pywebview.api.notice_action(id)   -> the action button was clicked (popup then closes)
+    window.pywebview.api.notice_close(id)    -> the popup finished closing (× / timeout / after action)
+-->
+<style>
+  /* ==========================================================================
+     HrazCode 3.0 — Control Deck notification popup. System fonts only, offline.
+     ========================================================================== */
+  :root {
+    color-scheme: dark;
+    --surface: #0d1729;
+    --surface-2: #16233b;
+    --line-2: rgba(160, 196, 255, 0.20);
+    --text: #eaf2ff;
+    --muted: #8fa2bf;
+    --dim: #5d6f8c;
+    --paper: #f5f9ff;
+    --amber: #ffb224;
+    --amber-hi: #ffc95a;
+    --amber-ink: #1b1200;
+    --accent: #4fe3ff;
+    --accent-hi: #8deeff;
+    --accent-lo: #1fb3d6;
+    --accent-text: #8deeff;
+    --violet: #9b86ff;
+    --ok: #3ee6a4;
+    --warn: #ff9d45;
+    --bad: #ff5f70;
+    --bad-text: #ffa4ae;
+    --info: #4fe3ff;
+    --ink: #04222c;
+    --tone: var(--accent);
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+    --ease-land: cubic-bezier(0.25, 0.8, 0.3, 1);
+    --ease-firm: cubic-bezier(0.34, 1.45, 0.64, 1);
+    --t-fast: 120ms;
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #0b1322; height: 100%; overflow: hidden; }
+  body {
+    font-family: var(--sans);
+    color: var(--text);
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .frame { display: none; }
+
+  .notice {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 4px 44px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    padding-right: 12px;
+    background:
+      radial-gradient(250px 100px at 0% 0%, color-mix(in srgb, var(--tone) 16%, transparent), transparent 72%),
+      linear-gradient(180deg, #111c31 0%, #0b1322 100%);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    opacity: 0;
+    transform: translateX(56px);
+    transition: opacity 240ms var(--ease-out), transform 520ms var(--ease-land);
+    cursor: pointer;
+  }
+  .notice.in { opacity: 1; transform: none; }
+  .notice.out { opacity: 0; transform: translateX(40px); transition: opacity 200ms var(--ease-in), transform 220ms var(--ease-in); }
+  /* after the card arrives: the mark is stamped, the status badge pops, the text follows */
+  .notice.in .mark { animation: markIn 640ms var(--ease-firm) 100ms both; }
+  .notice.in .badge { animation: badgePop 420ms var(--ease-firm) 380ms both; }
+  .notice.in .content > * { animation: textIn 480ms var(--ease-land) both; }
+  .notice.in .content > :nth-child(1) { animation-delay: 140ms; }
+  .notice.in .content > :nth-child(2) { animation-delay: 200ms; }
+  .notice.in .content > :nth-child(3) { animation-delay: 260ms; }
+  .notice.in .act { animation: textIn 480ms var(--ease-land) 320ms both; }
+  @keyframes markIn {
+    0% { opacity: 0; transform: scale(0.4) rotate(-14deg); }
+    60% { opacity: 1; transform: scale(1.08) rotate(2deg); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes badgePop { from { transform: scale(0); } to { transform: none; } }
+  @keyframes textIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+
+  .notice[data-kind="problem"] { --tone: var(--bad); }
+  .notice[data-kind="hop"]     { --tone: var(--accent); }
+  .notice[data-kind="update"]  { --tone: var(--violet); }
+  .notice[data-kind="info"]    { --tone: #8fa2bf; }
+
+  .band { align-self: stretch; background: var(--tone); }
+  .notice[data-kind="problem"] .band { background: repeating-linear-gradient(-45deg, var(--bad) 0 6px, #3a1d1c 6px 12px); }
+
+  .mark { width: 44px; height: 44px; position: relative; filter: drop-shadow(0 4px 12px rgba(255, 178, 36, 0.26)); }
+  .mark svg { width: 44px; height: 44px; display: block; }
+  .badge {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    width: 19px;
+    height: 19px;
+    display: grid;
+    place-items: center;
+    background: var(--tone);
+    color: var(--ink);
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 18%, transparent);
+  }
+  .notice[data-kind="problem"] .badge { color: #ffffff; }
+  .notice[data-kind="info"] .badge { color: #08101c; }
+  .badge::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: currentColor;
+    -webkit-mask: var(--bicon) center / contain no-repeat;
+    mask: var(--bicon) center / contain no-repeat;
+  }
+  .notice[data-kind="problem"] { --bicon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='square'><path d='M12 4v10M12 19v1'/></svg>"); }
+  .notice[data-kind="hop"]     { --bicon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><circle cx='5' cy='18' r='2'/><path d='M5 14v-3a6 6 0 0 1 12 0v4'/><path d='m14 12 3 3 3-3'/></svg>"); }
+  .notice[data-kind="update"]  { --bicon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='square' stroke-linejoin='miter'><path d='M12 20V5M5 12l7-7 7 7'/></svg>"); }
+  .notice[data-kind="info"]    { --bicon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='square'><path d='M12 10v10M12 4v1'/></svg>"); }
+
+  .content { min-width: 0; padding-right: 10px; }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--display);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .kicker .kind { color: var(--tone); }
+  .title {
+    margin-top: 2px;
+    font-family: var(--display);
+    font-size: 15.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .body {
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .act {
+    align-self: end;
+    margin-bottom: 14px;
+    height: 30px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 9px;
+    background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent) 55%, var(--accent-lo) 100%);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(79, 227, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    transition: filter var(--t-fast) var(--ease-out), transform 70ms var(--ease-out);
+  }
+  .act:hover { filter: brightness(1.07); }
+  .act:active { transform: translateY(1px); filter: brightness(0.96); }
+  .act:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .act[hidden] { display: none; }
+
+  .close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--dim);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+  }
+  .close::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' stroke='black' stroke-width='1.4'><path d='M1 1l8 8M9 1L1 9'/></svg>") center / contain no-repeat;
+    mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' stroke='black' stroke-width='1.4'><path d='M1 1l8 8M9 1L1 9'/></svg>") center / contain no-repeat;
+  }
+  .close:hover { background-color: rgba(160, 196, 255, 0.10); color: var(--text); }
+  .close:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+
+  /* auto-dismiss countdown */
+  .timer {
+    position: absolute;
+    left: 4px;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--tone);
+    opacity: 0.7;
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+  .timer.run { animation: countdown var(--dur, 8000ms) linear forwards; }
+  .notice:hover .timer.run { animation-play-state: paused; }
+  @keyframes countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .notice, .notice.out { transition: opacity 120ms linear; transform: none; }
+    .timer.run { animation: none; transform: scaleX(0); }
+    .notice.in .mark, .notice.in .badge, .notice.in .content > *, .notice.in .act { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div id="notice" class="notice" data-kind="info" role="status" aria-live="polite">
+    <div class="band"></div>
+    <div class="mark">
+      <svg viewBox="0 0 100 100" aria-label="HrazCode">
+        <path d="M8 1 L92 1 L99 8 L99 92 L92 99 L8 99 L1 92 L1 8 Z" fill="#ffb224"/>
+        <rect x="22" y="17" width="15" height="66" fill="#08101c"/>
+        <rect x="63" y="17" width="15" height="66" fill="#08101c"/>
+        <rect x="37" y="42" width="26" height="16" fill="#08101c"/>
+      </svg>
+      <span class="badge"></span>
+    </div>
+    <div class="content">
+      <div class="kicker"><span class="kind" id="nKind"></span><span>·</span><span>HrazCode</span></div>
+      <div class="title" id="nTitle"></div>
+      <div class="body" id="nBody"></div>
+    </div>
+    <button class="act" id="nAction" hidden></button>
+    <button class="close" id="nClose"></button>
+    <div class="timer" id="nTimer"></div>
+  </div>
+
+<script>
+  const STRINGS = {
+    en: {
+      "kind.problem": "Problem",
+      "kind.hop": "New IP",
+      "kind.update": "Update",
+      "kind.info": "Info",
+      "close": "Close",
+      "problem.title": "OpenCode can't connect",
+      "problem.body": "Background service stopped.",
+      "problem.action": "Fix",
+      "hop.title": "Limit hit → new IP",
+      "hop.body": "Fresh IP · sent 'continue' to your chat",
+      "update.title": "New version available",
+      "update.body": "A newer HrazCode is ready.",
+      "update.action": "Open",
+      "info.title": "HrazCode",
+      "info.body": ""
+    },
+    es: {
+      "kind.problem": "Problema",
+      "kind.hop": "IP nueva",
+      "kind.update": "Actualización",
+      "kind.info": "Info",
+      "close": "Cerrar",
+      "problem.title": "OpenCode no puede conectarse",
+      "problem.body": "El servicio en segundo plano se ha parado.",
+      "problem.action": "Arreglar",
+      "hop.title": "Límite alcanzado → IP nueva",
+      "hop.body": "IP nueva · se ha enviado 'continue' a tu chat",
+      "update.title": "Hay una versión nueva",
+      "update.body": "Hay un HrazCode más nuevo listo.",
+      "update.action": "Abrir",
+      "info.title": "HrazCode",
+      "info.body": ""
+    }
+  };
+  let LANG = "en";   // Python sends the language with every notice (opts.lang)
+  const t = (k) => (STRINGS[LANG] && k in STRINGS[LANG] ? STRINGS[LANG][k] : (STRINGS.en[k] !== undefined ? STRINGS.en[k] : k));
+
+  const KINDS = ["problem", "hop", "update", "info"];
+  const $ = (id) => document.getElementById(id);
+  const hook = (name, ...args) => {
+    try {
+      const fn = window.pywebview && window.pywebview.api && window.pywebview.api[name];
+      if (typeof fn === "function") return fn(...args);
+    } catch (e) { /* hooks are optional */ }
+    return undefined;
+  };
+
+  let current = { id: "" };
+  let closeTimer = null;
+  let closing = false;
+
+  function showNotice(opts = {}) {
+    const kind = KINDS.includes(opts.kind) ? opts.kind : "info";
+    if (opts.lang && STRINGS[opts.lang]) LANG = opts.lang;
+    document.documentElement.lang = LANG;
+    const card = $("notice");
+    clearTimeout(closeTimer);
+    closing = false;
+    current = { id: opts.id != null ? String(opts.id) : kind };
+
+    card.dataset.kind = kind;
+    $("nKind").textContent = t("kind." + kind);
+    $("nTitle").textContent = opts.title || t(kind + ".title");
+    $("nBody").textContent = opts.body != null ? opts.body : t(kind + ".body");
+    $("nTitle").title = $("nTitle").textContent;
+    $("nBody").title = $("nBody").textContent;
+    $("nClose").title = t("close");
+    $("nClose").setAttribute("aria-label", t("close"));
+
+    const actionLabel = opts.action_label !== undefined ? opts.action_label : (STRINGS.en[kind + ".action"] ? t(kind + ".action") : "");
+    const act = $("nAction");
+    act.textContent = actionLabel || "";
+    act.hidden = !actionLabel;
+
+    const timeout = opts.timeout != null ? Number(opts.timeout) : (kind === "problem" ? 0 : 8000);
+    const timer = $("nTimer");
+    timer.classList.remove("run");
+    void timer.offsetWidth;  // restart the countdown animation
+    if (timeout > 0) {
+      timer.style.setProperty("--dur", timeout + "ms");
+      timer.classList.add("run");
+    }
+
+    card.classList.remove("out");
+    requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("in")));
+  }
+
+  function closeNotice() {
+    if (closing) return;
+    closing = true;
+    const card = $("notice");
+    card.classList.remove("in");
+    card.classList.add("out");
+    setTimeout(() => hook("notice_close", current.id), 240);
+  }
+
+  $("nClose").onclick = closeNotice;
+  // Clicking the card itself (not a button) opens HrazCode at the right place.
+  $("notice").addEventListener("click", (e) => {
+    if (closing || e.target.closest("button")) return;
+    hook("notice_body", current.id);
+    closeNotice();
+  });
+  $("nAction").onclick = () => { hook("notice_action", current.id); closeNotice(); };
+  $("nTimer").addEventListener("animationend", closeNotice);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeNotice(); });
+
+  // Query string: ?kind=hop&title=...&body=...&action=Open&id=...&timeout=8000
+  (function fromQuery() {
+    const q = new URLSearchParams(location.search);
+    if (!q.has("kind") && !q.has("title")) return;
+    showNotice({
+      kind: q.get("kind") || "info",
+      title: q.get("title") || undefined,
+      body: q.has("body") ? q.get("body") : undefined,
+      action_label: q.has("action") ? q.get("action") : undefined,
+      id: q.get("id") || undefined,
+      timeout: q.has("timeout") ? Number(q.get("timeout")) : undefined,
+      lang: q.get("lang") || undefined,
+    });
+  })();
+
+  // Used by tools/preview_ui.py --page notify (shows the countdown frozen half-way)
+  window.__previewNotice = (kind, lang) => {
+    showNotice({ kind, lang });
+    const timer = $("nTimer");
+    if (timer.classList.contains("run")) { timer.style.animationDelay = "-3000ms"; timer.style.animationPlayState = "paused"; }
+  };
+  window.showNotice = showNotice;
+  window.closeNotice = closeNotice;
+</script>
+</body>
+</html>

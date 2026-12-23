@@ -1,0 +1,106 @@
+# HrazCode changelog
+
+## 3.2.0 — 2026-12-23
+
+A connectivity release: HrazCode now updates itself from its own GitHub repository and shows maintenance notices automatically, while the protection engine stays the same.
+
+### Highlights
+
+- **Automatic updates from GitHub.** HrazCode checks [HrazHub/HrazCode](https://github.com/HrazHub/HrazCode) in the background, downloads signed updates in seconds and offers **Update now**, or finishes on the next restart.
+- **Verified before running.** Every `latest.json` must carry a valid Ed25519 signature from HrazCode's release key, the exe is downloaded only from this repository's GitHub Releases and is checked against its SHA-256.
+- **Maintenance shows itself.** When HrazHub/HrazCode publishes a maintenance notice, HrazCode shows the maintenance screen or banner on its own and pauses IP rotation while it lasts, so OpenCode keeps connecting without changing address.
+- **Updates under your control.** New switches for automatic updates and update notifications, plus **Check for updates** and an update bar, in English and Spanish.
+
+### Improvements
+
+- **One-time re-enable.** HrazCode 3.1 and earlier forced updates off in saved settings. 3.2 turns automatic updates and their notifications on once, then respects your switches.
+- **Old updater left behind.** Leftover openhop updater files and servers stay ignored and are cleaned up; the old `openhop.cfd` notices server stays disabled.
+- **No ads.** Ad notices are dropped before display, notice links only open in the browser over HTTPS, and maintenance data is validated before it is shown.
+- **Version alignment.** The app, the exe, the installer and the website all report `3.2.0`.
+
+### Kept exactly as before
+
+- **OpenCode Desktop and the background service keep their existing limit handling, auto-rotate and auto-resume, and CLI auto-continue stays as it was in 3.1.0.**
+- **No ads, no ranking, no accounts and no payments.**
+- **The HrazCode mark and the `based on the original : Harraz` footer** stay right where they belong.
+
+## 3.1.0 — 2026-12-18
+
+A focused launch update: HrazCode can now open any folder in Antigravity IDE with OpenCode CLI already running inside it, from a new quick action. The existing launches, protection and limit handling stay exactly as they were, and automatic continue now also appears in chats open inside the protected CLI windows.
+
+### Highlights
+
+- **Launch in Antigravity.** A new quick action asks which folder to open and launches Antigravity IDE there with OpenCode CLI already running in its integrated terminal, protected by HrazCode.
+- **Same protected command.** It runs the same `opencode` command (the protected HrazCode shim and Zen Lane) as Launch OpenCode CLI, so connection handling, limit handling and automatic continue work the same way.
+- **Existing launches unchanged.** Launch OpenCode Desktop and Launch OpenCode CLI remain in place and work exactly as before.
+
+### Improvements
+
+- **Pick your folder, in a fresh window each time.** Every click asks which folder to open, then writes a fresh numbered `.code-workspace` file under `%LOCALAPPDATA%\HrazCode\antigravity` that opens that folder in a new Antigravity window with OpenCode CLI running there. Repeated launches never focus an old window, and the last folder is remembered as the picker's starting point.
+- **Four quick actions that fit.** The Control Deck shows all four actions in one row on wide windows, a 2×2 grid on narrower windows and a single column on small ones.
+- **English and Spanish.** The new label, busy state, release notes and tooltip are translated, and a missing Antigravity IDE install gets a clear message instead of failing silently.
+- **Version alignment.** The app, the exe version resource and the setup wizard all report `3.1.0`.
+- **Reliable CLI launches.** Launch OpenCode CLI and Launch in Antigravity now start OpenCode's private server on a local loopback port through Zen Lane, avoiding OpenCode 2.6.x's standalone server crash that left only a bare command prompt.
+- **Sessions stay put between launches.** Launch OpenCode CLI and Launch in Antigravity always run against OpenCode's normal CLI profile and database, even if HrazCode was started from a terminal carrying the desktop app's private engine environment (`XDG_*` / `OPENCODE_*`). Earlier chats no longer vanish when you reopen a session or relaunch. Launch OpenCode CLI also starts in your home folder, so its project scope stays the same every time.
+- **Auto-continue in CLI windows.** When a chat open in Launch OpenCode CLI or Launch in Antigravity hits the free limit, HrazCode sends `continue` to that window's own live loopback server instead of the background service, so the continue and the reply show up in the terminal window that hit the limit.
+
+### Kept exactly as before
+
+- **OpenCode Desktop and the background service keep their existing limit handling, auto-rotate and auto-resume.**
+- **Still fully offline:** no ads, no ranking, no update gate and no private HrazCode server calls.
+- **The HrazCode mark and the `based on the original : Harraz` footer** stay right where they belong.
+
+## 3.0.0 — 2026-12-18
+
+A major interface release: HrazCode has a brand-new look — the **Control Deck** — and every screen was rebuilt from scratch. Protection, limit handling and automatic continue work exactly as before.
+
+### Highlights
+
+- **A completely new interface — the Control Deck.** A navigation rail, a status console, a rebuilt title bar and every card redesigned with one visual language.
+- **New colour system and themes.** Deep navy surfaces with electric cyan and violet signal accents, amber kept for the HrazCode mark, and a cool new light theme ("ice paper").
+- **New typography and components.** System fonts only (Bahnschrift, Segoe UI Variable, Cascadia Mono), new tooltips, dialogs, banners, toggle switches and toasts across every screen.
+
+### Improvements
+
+- **Every panel restyled:** status console, token usage, quick actions, protection, activity and logs, connection type, troubleshoot/setup tools and HrazCode app settings.
+- **The side rail follows your scroll position,** so every section is one click away; in Simple view it keeps only Overview and Shield.
+- **Fully translated:** all new navigation and deck text is available in English and Spanish.
+- **Simpler, tighter layout:** the content is a single responsive column with a compact log panel and clearer stat cards at every window size.
+
+### Kept exactly as before
+
+- **Limit handling, auto-rotate and automatic continue are unchanged** — the same detection, the same rescue, the same behaviour as in 2.0.0.
+- **Still fully offline:** no ads, no ranking, no update gate and no private HrazCode server calls.
+- **The HrazCode mark and the `based on the original : Harraz` footer** stay right where they belong.
+
+## 2.0.0 — 2026-12-10
+
+A major release focused on making the launch path predictable and keeping release information inside the app.
+
+### Highlights
+
+- **Launch OpenCode Desktop opens the genuine OpenCode.** The HrazCode-branded Electron build is no longer selected as the desktop launch target; it is only used as the local `web-tools` MCP host.
+- **What's new panel.** The complete release notes now live under **Advanced → HrazCode app** and open from the version button in the title bar.
+- **Quieter default.** The HrazCode wordmark inside OpenCode is off for new installs, so a fresh setup keeps OpenCode's own name.
+
+### Improvements
+
+- **Repair link.** A new one-click action restores the `opencode://` handler and points it at the original `OpenCode.exe`.
+- **Version alignment.** The app, exe version resource and setup wizard now all report `2.0.0`.
+- **Settings continuity.** Theme, auto-continue, wordmark and launch preferences survive upgrades.
+- **Release documentation.** Added this changelog and refreshed the README and security notes.
+
+### Fixes
+
+- MCP configuration is repaired for both the CLI and the desktop engine.
+- HrazCode's own MCP host processes are ignored when looking for the desktop launch target.
+- Removed the report-a-problem tab, ads, ranking and the update gate.
+
+## 1.0.0 — 2026-12-09
+
+First public HrazCode release.
+
+- HrazCode rebrand with the `based on the original : Harraz` footer.
+- Automatic theme persistence (Automatic, Dark, Light).
+- Auto-continue, token usage, connection status and the Early Access badge.
+- Original OpenCode CLI and desktop MCP setup.
