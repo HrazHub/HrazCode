@@ -73,6 +73,40 @@ class PostUpdateChecks(unittest.TestCase):
         self.assertEqual([c["key"] for c in result["report"]["checks"] if not c["ok"]], ["connection"])
         self.assertIn("opencode.ai", result["message"])
 
+    def test_inherited_bundle_home_detection(self):
+        own_home = Path(tempfile.gettempdir()) / "_MEI4321999"
+        stale_home = Path(tempfile.gettempdir()) / "_MEI987654"
+        with patch.object(app.sys, "frozen", True, create=True), \
+                patch.object(app.os, "getppid", return_value=4321), \
+                patch.dict(app.os.environ, {"_PYI_APPLICATION_HOME_DIR": str(own_home)}):
+            self.assertEqual(app._inherited_bundle_home(), "")
+        with patch.object(app.sys, "frozen", True, create=True), \
+                patch.object(app.os, "getppid", return_value=4321), \
+                patch.dict(app.os.environ, {"_PYI_APPLICATION_HOME_DIR": str(stale_home)}):
+            self.assertEqual(app._inherited_bundle_home(), str(stale_home))
+        with patch.object(app.sys, "frozen", False, create=True), \
+                patch.dict(app.os.environ, {"_PYI_APPLICATION_HOME_DIR": str(stale_home)}):
+            self.assertEqual(app._inherited_bundle_home(), "")
+        with patch.dict(app.os.environ, {}, clear=True):
+            self.assertEqual(app._inherited_bundle_home(), "")
+
+    def test_start_clean_copy_spawns_detached_without_pyi_env(self):
+        env = {"_PYI_ARCHIVE_FILE": "x", "_PYI_APPLICATION_HOME_DIR": "y", "_PYI_PARENT_PROCESS_LEVEL": "1",
+               "_PYI_SPLASH_IPC": "0", "_MEIPASS2": "y", "KEEP_ME": "1"}
+        with patch.dict(app.os.environ, env), patch.object(app.subprocess, "Popen") as popen:
+            rc = app._start_clean_copy()
+        passed = popen.call_args.kwargs.get("env", {}) if popen.call_count == 1 else {}
+        flags = popen.call_args.kwargs.get("creationflags", 0) if popen.call_count == 1 else 0
+        self.assertEqual(rc, 0)
+        self.assertEqual(popen.call_count, 1)
+        self.assertEqual(popen.call_args.args[0][1:], app.sys.argv[1:])
+        self.assertEqual(flags, 0x208)
+        self.assertEqual(passed.get("PYINSTALLER_RESET_ENVIRONMENT"), "1")
+        self.assertFalse(any(k.startswith("_PYI_") or k == "_MEIPASS2" for k in passed))
+        self.assertEqual(passed.get("KEEP_ME"), "1")
+        with patch.object(app.subprocess, "Popen", side_effect=OSError("no")):
+            self.assertEqual(app._start_clean_copy(), -1)
+
 
 if __name__ == "__main__":
     unittest.main()

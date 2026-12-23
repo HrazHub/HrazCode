@@ -415,6 +415,34 @@ with patch.object(updater, "frozen", return_value=True), patch.object(updater, "
     ok, msg = updater.install()
 check("install() with nothing staged says so", ok is False and "downloaded update" in msg)
 
+# install(): swaps the exe, starts the new copy detached with a clean PyInstaller environment (see spawn_env()).
+reset_state()
+inst_dir = SCRATCH / "install-test"
+inst_dir.mkdir(parents=True, exist_ok=True)
+inst_exe = inst_dir / "HrazCode.exe"
+inst_exe.write_bytes(b"old-exe")
+new_payload = b"new-exe-payload"
+stage("3.3.0", payload=new_payload)
+fake_env = {
+    "_PYI_ARCHIVE_FILE": str(inst_exe), "_PYI_APPLICATION_HOME_DIR": str(SCRATCH / "_MEI12345"),
+    "_PYI_PARENT_PROCESS_LEVEL": "1", "_PYI_SPLASH_IPC": "0", "_MEIPASS2": str(SCRATCH / "_MEI12345"),
+    "HRAZCODE_KEEP_ME": "keep",
+}
+with patch.object(updater, "frozen", return_value=True), patch.object(updater.sys, "executable", str(inst_exe)), \
+        patch.object(updater, "own_sha", return_value=hashlib.sha256(b"old-exe").hexdigest()), \
+        patch.object(updater.subprocess, "Popen") as popen, patch.dict(os.environ, fake_env):
+    ok, msg = updater.install(["--updated"])
+spawned_env = popen.call_args.kwargs.get("env", {}) if popen.call_count == 1 else {}
+check("install() replaces the exe, keeps the old one as .old, and reports success",
+      ok is True and inst_exe.read_bytes() == new_payload and Path(str(inst_exe) + ".old").read_bytes() == b"old-exe")
+check("install() starts the new exe detached with the same arguments and working folder",
+      popen.call_count == 1 and popen.call_args.args[0] == [str(inst_exe), "--updated"]
+      and popen.call_args.kwargs.get("creationflags") == 0x208 and popen.call_args.kwargs.get("cwd") == str(inst_dir))
+check("install() clears PyInstaller's inherited temp folder/level so the new copy unpacks itself",
+      spawned_env.get("PYINSTALLER_RESET_ENVIRONMENT") == "1"
+      and not any(k.startswith("_PYI_") or k == "_MEIPASS2" for k in spawned_env)
+      and spawned_env.get("HRAZCODE_KEEP_ME") == "keep", str({k: v for k, v in spawned_env.items() if k.startswith("_PYI") or k in ("_MEIPASS2", "PYINSTALLER_RESET_ENVIRONMENT")}))
+
 # ---------------------------------------------------------------- settings migration (openhop_tray)
 settings_file = openhop_tray.SETTINGS_FILE
 if settings_file.exists():

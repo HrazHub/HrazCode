@@ -341,6 +341,25 @@ def cleanup_old() -> None:
         _clean_staged()  # this exe *is* the staged one: done
 
 
+_PYI_ENV_VARS = ("_PYI_ARCHIVE_FILE", "_PYI_APPLICATION_HOME_DIR", "_PYI_PARENT_PROCESS_LEVEL",
+                 "_PYI_SPLASH_IPC", "_MEIPASS2")
+
+
+def spawn_env() -> dict[str, str]:
+    """Environment for starting the freshly installed exe as an independent program.
+
+    PyInstaller's onefile bootloader keeps its unpacked files in %TEMP%\\_MEI<pid>... and passes that folder to
+    child processes. It compares _PYI_ARCHIVE_FILE (the exe path) with its own path to decide whether to reuse the
+    parent's folder. An update replaces the exe at the same path, so the new copy would be mistaken for a child of
+    the old one, reuse the old process's folder, and lose its files the moment the old process exits (the update
+    window then hangs on "Checking your setup..."). A clean environment plus PYINSTALLER_RESET_ENVIRONMENT=1 makes
+    the new copy unpack itself and run on its own.
+    """
+    env = {k: v for k, v in os.environ.items() if k not in _PYI_ENV_VARS}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return env
+
+
 def install(args: list[str] | None = None) -> tuple[bool, str]:
     """Swap the running exe for the downloaded one and start it. The caller exits right after success."""
     if DISABLED:
@@ -376,7 +395,8 @@ def install(args: list[str] | None = None) -> tuple[bool, str]:
             raise
         flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         _remember_just_updated(staged)
-        subprocess.Popen([str(exe), *(args or [])], creationflags=flags, close_fds=True, cwd=str(exe.parent))
+        subprocess.Popen([str(exe), *(args or [])], creationflags=flags, close_fds=True, cwd=str(exe.parent),
+                         env=spawn_env())
         _log(f"installed {staged.get('version')} over {VERSION} at {exe}")
         return True, L(f"Updating to HrazCode {staged.get('version')}…", f"Actualizando a HrazCode {staged.get('version')}…")
     except PermissionError:

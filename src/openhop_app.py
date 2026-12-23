@@ -56,8 +56,52 @@ def _startup_log(msg: str) -> None:
         pass
 
 
+def _inherited_bundle_home() -> str:
+    """Return the PyInstaller temp folder when this process was started by another copy of HrazCode at our exe path.
+
+    PyInstaller onefile unpacked the OLD copy into %TEMP%\\_MEI<launcher pid>... and passes that path to the
+    programs it starts. A new copy started while replacing the old exe (an update, or installing a staged update at
+    startup) has the same exe path, so PyInstaller mistakes it for a child of the old copy and reuses that folder;
+    it is deleted when the old copy exits, taking the new copy's runtime files (index.html, DLLs) with it. A real
+    top-level run always has a folder named after its own launcher parent (_MEI<ppid>...).
+    """
+    if not getattr(sys, "frozen", False):
+        return ""
+    home = os.environ.get("_PYI_APPLICATION_HOME_DIR", "")
+    if not home:
+        return ""
+    name = os.path.basename(home.rstrip("\\/"))
+    if name.startswith(f"_MEI{os.getppid()}"):
+        return ""
+    return home
+
+
+def _start_clean_copy() -> int:
+    """Start HrazCode again as a brand-new process with its own temp folder. Returns 0 when it was started."""
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("_PYI_ARCHIVE_FILE", "_PYI_APPLICATION_HOME_DIR", "_PYI_PARENT_PROCESS_LEVEL",
+                        "_PYI_SPLASH_IPC", "_MEIPASS2")}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    try:
+        subprocess.Popen([sys.executable, *sys.argv[1:]], creationflags=0x00000008 | 0x00000200,
+                         close_fds=True, cwd=str(Path(sys.executable).parent), env=env)
+        return 0
+    except Exception:
+        return -1
+
+
 if _GUI_RUN:
     _startup_log(f"starting ({sys.executable}, args={sys.argv[1:]})")
+    if __name__ == "__main__":
+        _old_home = _inherited_bundle_home()
+        if _old_home:
+            # We are a freshly installed copy started by the previous exe's updater. That updater (older builds) did
+            # not clear PyInstaller's environment, so our runtime files live in the old copy's temp folder. Start a
+            # clean copy of ourselves before the old process exits and its folder is removed.
+            _startup_log(f"started inside the previous copy's temp folder ({_old_home}); starting a fresh process")
+            if _start_clean_copy() == 0:
+                raise SystemExit(0)
+            _startup_log("could not start a fresh process; continuing in this one")
     try:  # hard crashes (inside WebView2/.NET) leave a Python stack here instead of vanishing
         import faulthandler
         _STARTUP_LOG.parent.mkdir(parents=True, exist_ok=True)
