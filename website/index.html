@@ -79,6 +79,17 @@
     </nav>
   </header>
 
+  <!-- Maintenance notice: filled from HrazHub/HrazCode's notices.json by script.js while maintenance is on. -->
+  <section id="maintBar" class="maint-bar" role="status" aria-live="polite" hidden>
+    <div class="shell maint-bar-inner">
+      <div class="maint-badge"><span class="maint-pulse" aria-hidden="true"></span><span id="maintKicker">Maintenance</span></div>
+      <div class="maint-copy">
+        <strong id="maintTitle" class="maint-title"></strong>
+        <span id="maintMsg" class="maint-msg"></span>
+      </div>
+    </div>
+  </section>
+
   <main id="main">
     <section class="hero">
       <div class="hero-glow" aria-hidden="true"></div>
@@ -378,6 +389,10 @@
             <div class="download-kicker">Windows installer</div>
             <h3>HrazCode 3.2.0</h3>
             <p class="download-sub">Windows 10/11 · 64-bit · <span id="downloadSize">17.8 MB</span></p>
+            <p class="download-maint" id="downloadMaint" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+              <span id="downloadMaintText"></span>
+            </p>
             <a class="btn btn-primary btn-full" href="downloads/HrazCode-Setup.exe" download>
               <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
               Download for Windows

@@ -354,6 +354,83 @@ code {
   font-weight: 700;
 }
 
+/* ---------- Maintenance notice ---------- */
+
+.maint-bar {
+  position: relative;
+  border-bottom: 1px solid var(--amber-line);
+  background:
+    radial-gradient(900px 220px at 15% 0%, rgba(255, 178, 36, 0.15), transparent 70%),
+    linear-gradient(180deg, rgba(255, 178, 36, 0.08), rgba(255, 178, 36, 0.02)),
+    var(--bg-deep);
+}
+.maint-bar[hidden] { display: none; }
+.maint-bar::before {
+  content: "";
+  display: block;
+  height: 8px;
+  background: repeating-linear-gradient(-45deg, var(--amber) 0 10px, rgba(7, 11, 18, 0.92) 10px 20px);
+  opacity: 0.92;
+}
+.maint-bar-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 20px 0 22px;
+}
+.maint-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 0 auto;
+  margin-top: 3px;
+  padding: 6px 11px;
+  border: 1px solid var(--amber-line);
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber-text);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.maint-pulse {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 4px rgba(255, 178, 36, 0.14);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+.maint-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.maint-title {
+  color: var(--paper);
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.maint-msg { color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+.download-maint {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 18px;
+  padding: 11px 13px;
+  border: 1px solid var(--amber-line);
+  border-radius: var(--r-sm);
+  background: var(--amber-soft);
+  color: var(--amber-text);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.download-maint[hidden] { display: none; }
+.download-maint .icon { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; }
+
 /* ---------- Hero ---------- */
 
 .hero {
@@ -1481,6 +1558,12 @@ body.lightbox-open { overflow: hidden; }
   .footer-bottom { flex-direction: column; align-items: flex-start; gap: 8px; }
   .footer-credit { white-space: normal; }
   .brand-version { display: none; }
+}
+
+@media (max-width: 760px) {
+  .maint-bar-inner { flex-direction: column; gap: 10px; padding: 16px 0 18px; }
+  .maint-badge { margin-top: 0; }
+  .maint-title { font-size: 18px; }
 }
 
 @media (max-width: 560px) {

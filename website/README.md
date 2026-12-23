@@ -37,7 +37,7 @@ d7cea202eecea4e5b7486695b6e6b671ea520c2ee1fe086f4fe4ca5692b29802
 - `index.html` — the landing page.
 - `changelog.html` — the full release notes.
 - `styles.css` — palette and type borrowed from the app's Control Deck: deep navy glass, electric cyan and violet signals, amber kept for the HrazCode mark, Bahnschrift + Segoe UI Variable + Cascadia Mono (system fonts only).
-- `script.js` — menu, screenshot lightbox, checksum copy, footer year.
+- `script.js` - menu, screenshot lightbox, checksum copy, footer year, and the live maintenance notice.
 - `assets/hrazcode-app.png` — HrazCode 3.2.0 Advanced view (dark theme), rendered from the real app UI with sample data.
 - `assets/hrazcode-logs.png`, `assets/hrazcode-light.png` — Logs and Connection type panels in the dark and ice-paper light themes, rendered from the 3.2.0 UI.
 - `assets/settings-panel.png` — HrazCode 3.2.0 app settings rows (startup, notifications, automatic updates, update notifications, Updates), cropped at 2× from the 3.2.0 UI.
@@ -47,6 +47,7 @@ d7cea202eecea4e5b7486695b6e6b671ea520c2ee1fe086f4fe4ca5692b29802
 
 ## Notes
 
+- **Maintenance notice:** `script.js` reads `notices.json` from [HrazHub/HrazCode](https://github.com/HrazHub/HrazCode) (the same file the app reads) on load and every 5 minutes. While `maintenance.mode` is not `off`, the page shows the amber maintenance bar under the header and a note in the download card, using the English or Spanish text from the file to match the browser language. When maintenance is turned off (`node tools\publish_notices.mjs off`), both disappear on the next check; downloads stay available. If GitHub can't be reached, the page stays as it is.
 - The footer credit is exactly `based on the original : Harraz`.
 - The site says the build is not code-signed, because it isn't yet.
 - No ads, ranking, update gate or private HrazCode server is referenced as active.
