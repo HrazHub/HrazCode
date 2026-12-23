@@ -1,9 +1,17 @@
 {
   "v": 1,
-  "updated": 0,
+  "updated": 1798008833,
   "next_check_s": 300,
   "maintenance": {
-    "mode": "off"
+    "mode": "notice",
+    "title": "HrazCode maintenance test",
+    "message": "Quick end-to-end check of HrazCode's maintenance notices. Nothing is paused; this banner disappears in a moment.",
+    "title_es": "",
+    "message_es": "",
+    "until": 0,
+    "link": "",
+    "min_version": "",
+    "max_version": ""
   },
   "notices": []
 }
