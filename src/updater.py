@@ -1,8 +1,10 @@
 """Automatic updates for the HrazCode exe, published on GitHub (HrazHub/HrazCode).
 
 How it works:
-1. Every few hours the app reads https://raw.githubusercontent.com/HrazHub/HrazCode/main/latest.json
-   ({version, url, sha256, size, sig}).
+1. Every few hours the app reads latest.json from HrazHub/HrazCode's main branch
+   ({version, url, sha256, size, sig}). It asks the commit feed for the newest commit on main and reads the
+   file at that commit, because raw.githubusercontent.com caches branch URLs for up to 5 minutes; when the
+   feed can't be read it falls back to https://raw.githubusercontent.com/HrazHub/HrazCode/main/latest.json.
 2. If that exe is different from the one running (by SHA-256, so a version label alone never causes a loop),
    the manifest must carry a valid Ed25519 signature from HrazCode's release key, the URL must point at a
    HrazHub/HrazCode GitHub release asset, and the download is checked against its SHA-256. It is saved to
@@ -22,6 +24,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +36,7 @@ from pathlib import Path
 from ouc_common import DEST_DIR, VERSION, L, append_log
 
 LATEST_URL = "https://raw.githubusercontent.com/HrazHub/HrazCode/main/latest.json"
+COMMITS_ATOM = "https://github.com/HrazHub/HrazCode/commits/main.atom"
 ALLOWED_PREFIX = "https://github.com/HrazHub/HrazCode/releases/download/"
 # Updates must be signed with HrazCode's release key (Ed25519; the private keys never leave the maintainer's PC,
 # see tools/make_update_keys.mjs). The signature also covers the asset URL, so a manifest or release edited by
@@ -124,6 +128,20 @@ def _get(url: str, timeout: float):
     return _opener().open(req, timeout=timeout)
 
 
+def _manifest_url(timeout: float) -> str:
+    """latest.json at the newest commit on main (never CDN-stale); falls back to the branch URL with a timestamp."""
+    fallback = f"{LATEST_URL}?t={int(time.time())}"
+    try:
+        with _get(COMMITS_ATOM, timeout) as resp:
+            body = resp.read(128 * 1024).decode("utf-8", "replace")
+        found = re.search(r"Grit::Commit/([0-9a-f]{40})", body)
+        if found:
+            return f"https://raw.githubusercontent.com/HrazHub/HrazCode/{found.group(1)}/latest.json"
+    except Exception:
+        pass
+    return fallback
+
+
 def _read_staged() -> dict:
     try:
         meta = json.loads(STAGED_META.read_text(encoding="utf-8"))
@@ -162,8 +180,9 @@ def check(download: bool = True) -> dict:
             return dict(_state)
         _state["busy"] = True
     try:
-        # The timestamp avoids GitHub's raw CDN handing back an old copy right after a release.
-        with _get(f"{LATEST_URL}?t={int(time.time())}", 15) as resp:
+        # Read the manifest at the newest commit on main, so GitHub's raw CDN can't hand back an old copy
+        # right after a release (the branch URL is cached for up to 5 minutes and ignores query strings).
+        with _get(_manifest_url(15), 15) as resp:
             info = json.loads(resp.read(64 * 1024).decode("utf-8"))
         latest = str(info.get("version", ""))
         url = str(info.get("url", ""))

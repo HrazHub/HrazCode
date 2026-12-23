@@ -26,10 +26,10 @@ When the app is rebuilt:
 2. Update the size and SHA-256 shown in `index.html` (`#releaseSize`, `#downloadSize`, `#checksum` and the `data-copy` value).
 3. Re-run the page once to confirm the download link and checksum match.
 
-The current copy is **3.2.0** (18,669,525 bytes, 17.8 MB), SHA-256:
+The current copy is **3.2.0** (18,671,246 bytes, 17.8 MB), SHA-256:
 
 ```
-a5def4b90451cd4e807277633669f45f9dd4dfb329c092146118f9bca7d62de1
+a4ef4e169bd68f6d06514c6c0b1fef73c66374e18dfb60a5e1df9d44af1a8884
 ```
 
 ## Files

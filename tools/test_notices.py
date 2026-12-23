@@ -83,6 +83,11 @@ live_data = {"v": 1, "updated": 100, "maintenance": {"mode": "off"}, "notices": 
 urls = []
 
 
+def plain_only():
+    """Skip the commit-feed lookup so these tests exercise the plain main-branch path."""
+    return patch.object(notices, "_pinned_url", return_value="")
+
+
 def serve_response(replies):
     def open_url(req, timeout):
         urls.append(req.full_url)
@@ -93,7 +98,7 @@ def serve_response(replies):
     return patch.object(notices, "_urlopen", side_effect=open_url)
 
 
-with patch.object(notices, "_turbo_since", return_value=-1), serve_response({live: Reply(live, live_data)}):
+with patch.object(notices, "_turbo_since", return_value=-1), plain_only(), serve_response({live: Reply(live, live_data)}):
     check("successful check asks only GitHub raw, once", notices.fetch() and urls == [live], str(urls))
     check("keeps the live response with its source", notices._cached()["updated"] == 100
           and json.loads(notices.CACHE_FILE.read_text(encoding="utf-8")).get("source") == live)
@@ -111,12 +116,12 @@ notices.CACHE_FILE.write_text(json.dumps(old_cache), encoding="utf-8")
 check("an expired cache is ignored (fail open)", notices._cached()["maintenance"]["mode"] == "off")
 
 # Restore a good copy and try bad replies: nothing replaces it, and no fallback URL is requested.
-with patch.object(notices, "_turbo_since", return_value=-1), serve_response({live: Reply(live, live_data)}):
+with patch.object(notices, "_turbo_since", return_value=-1), plain_only(), serve_response({live: Reply(live, live_data)}):
     notices.fetch()
 for failed in (HTTPError(live, 503, "unavailable", {}, None), Reply(live, {}), Reply("https://example.com", live_data),
                Reply(live, b"not json"), Reply(live, {**live_data, "v": 2}), Reply("<html>", b"x" * (notices.MAX_BYTES + 5))):
     urls.clear()
-    with patch.object(notices, "_turbo_since", return_value=-1), serve_response({live: failed}):
+    with patch.object(notices, "_turbo_since", return_value=-1), plain_only(), serve_response({live: failed}):
         check(f"failed check ({type(failed).__name__}) returns False and asks only GitHub", not notices.fetch() and urls == [live], str(urls))
     check("last good copy stays in place after a failed check", notices._cached()["updated"] == 100)
 
@@ -131,7 +136,7 @@ class _Opener:
 
 
 with patch.object(notices.urllib.request, "build_opener", side_effect=lambda *h: _Opener()) as bo, \
-        patch.object(notices, "_turbo_since", return_value=-1):
+        patch.object(notices, "_turbo_since", return_value=-1), plain_only():
     ok_direct = notices.fetch()
 check("notices go directly to GitHub with no-cache headers",
       ok_direct and bo.call_count >= 1 and seen_opener and seen_opener[-1][0] == live
@@ -139,7 +144,7 @@ check("notices go directly to GitHub with no-cache headers",
 
 # ---------------------------------------------------------------- Turbo list handling
 imported_turbo = []
-with patch.object(notices, "_turbo_since", return_value=1234), \
+with patch.object(notices, "_turbo_since", return_value=1234), plain_only(), \
         serve_response({live + "?turbo_since=1234": Reply(live + "?turbo_since=1234", {**live_data, "updated": 120, "turbo": {"ok": True, "entries": [["abc", "2026-11-26", "w", 1]]}})}), \
         patch.object(turbo, "save_feed", side_effect=lambda body: imported_turbo.append(body)):
     urls.clear()
@@ -147,8 +152,47 @@ with patch.object(notices, "_turbo_since", return_value=1234), \
 check("the Turbo body is handed to turbo.save_feed", imported_turbo and imported_turbo[0]["entries"] == [["abc", "2026-11-26", "w", 1]])
 check("the notices cache never stores the Turbo list", "turbo" not in notices._cached() and notices._cached()["updated"] == 120)
 urls.clear()
-with patch.object(notices, "_turbo_since", return_value=-1), serve_response({live: Reply(live, live_data)}):
+with patch.object(notices, "_turbo_since", return_value=-1), plain_only(), serve_response({live: Reply(live, live_data)}):
     check("Turbo off: plain request, no list", notices.fetch() and urls == [live] and turbo.feed_since() == -1)
+
+# ---------------------------------------------------------------- fresh notices via the newest commit on main
+ATOM = b"""<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>tag:github.com,2008:/HrazHub/HrazCode/commits/main</id>
+  <entry><id>tag:github.com,2008:Grit::Commit/0123456789abcdef0123456789abcdef01234567</id></entry>
+</feed>"""
+pinned = "https://raw.githubusercontent.com/HrazHub/HrazCode/0123456789abcdef0123456789abcdef01234567/notices.json"
+
+
+def atom_reply():
+    return Reply(notices.COMMITS_ATOM, ATOM)
+
+
+urls.clear()
+with patch.object(notices, "_turbo_since", return_value=-1), \
+        serve_response({notices.COMMITS_ATOM: atom_reply(), pinned: Reply(pinned, {**live_data, "updated": 130})}):
+    got = notices.fetch()
+check("notices are read at the newest commit on main (fresh, not CDN-cached)", got and urls == [notices.COMMITS_ATOM, pinned], str(urls))
+check("pinned notices response is kept as the cache", notices._cached()["updated"] == 130)
+urls.clear()
+with patch.object(notices, "_turbo_since", return_value=-1), \
+        serve_response({notices.COMMITS_ATOM: OSError("feed down"), live: Reply(live, {**live_data, "updated": 140})}):
+    got = notices.fetch()
+check("without the commit feed it falls back to the main notices URL", got and urls == [notices.COMMITS_ATOM, live] and notices._cached()["updated"] == 140, str(urls))
+urls.clear()
+with patch.object(notices, "_turbo_since", return_value=-1), \
+        serve_response({notices.COMMITS_ATOM: atom_reply(), pinned: HTTPError(pinned, 503, "down", {}, None), live: Reply(live, {**live_data, "updated": 150})}):
+    got = notices.fetch()
+check("if the pinned copy fails, the same check retries the main URL", got and urls == [notices.COMMITS_ATOM, pinned, live] and notices._cached()["updated"] == 150, str(urls))
+urls.clear()
+with patch.object(notices, "_turbo_since", return_value=77), \
+        serve_response({notices.COMMITS_ATOM: atom_reply(), pinned + "?turbo_since=77": Reply(pinned + "?turbo_since=77", {**live_data, "updated": 160})}):
+    got = notices.fetch()
+check("pinned URL carries turbo_since when Turbo asks for it", got and urls == [notices.COMMITS_ATOM, pinned + "?turbo_since=77"], str(urls))
+with patch.object(notices, "_urlopen", side_effect=AssertionError("must not fetch")):
+    check("_pinned_url only resolves the notices URL", notices._pinned_url("https://example.com/notices.json", 5) == "")
+with patch.object(notices, "_urlopen", side_effect=lambda req, timeout: Reply(notices.COMMITS_ATOM, b"<html>no commit here</html>")):
+    check("a commit feed without a commit id falls back (no pinned URL)", notices._pinned_url(live, 5) == "")
 
 # ---------------------------------------------------------------- sanitize: no ads, no ranking/openhop notices, safe links
 AD = {"kind": "ad", "id": "n_ad1", "title": "Buy this", "body": "Ad", "link": "https://openhop.cfd/go/n_ad1", "logo": "https://openhop.cfd/ad-media/n_ad1/logo.png"}

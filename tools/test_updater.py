@@ -148,11 +148,15 @@ def reset_state():
 
 
 requested = []
+ATOM = b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>tag:github.com,2008:Grit::Commit/' + b"a" * 40 + b"</id></entry></feed>"
+PINNED_LATEST = "https://raw.githubusercontent.com/HrazHub/HrazCode/" + "a" * 40 + "/latest.json"
 
 
 def fake_get_factory(info_obj, body=b""):
     def fake_get(url, timeout):
         requested.append(url)
+        if url == updater.COMMITS_ATOM:
+            return FakeResp(ATOM, url)
         if "latest.json" in url:
             raw = info_obj if isinstance(info_obj, (bytes, bytearray)) else json.dumps(info_obj).encode("utf-8")
             return FakeResp(raw, url)
@@ -166,8 +170,8 @@ with patch.object(updater, "UPDATE_KEYS", (TEST_PUB,)), \
         patch.object(updater, "_get", side_effect=fake_get_factory(manifest(version="3.3.0"))), \
         patch.object(updater, "_download", side_effect=AssertionError("must not download while not frozen")) as dl:
     st = updater.check(download=True)
-check("manifest request carries a cache-busting timestamp",
-      len(requested) == 1 and requested[0].startswith(updater.LATEST_URL + "?t="), str(requested))
+check("manifest is read at the newest commit on main (not the CDN-cached branch URL)",
+      requested == [updater.COMMITS_ATOM, PINNED_LATEST], str(requested))
 check("newer signed version is reported available (not frozen: no download)", st["available"] is True and st["latest"] == "3.3.0"
       and st["error"] == "" and st["ready"] is False and dl.call_count == 0 and st["can_install"] is False)
 check("check timestamp is recorded", st["checked"] > 0 and updater.state()["available"] is True)
@@ -222,6 +226,27 @@ with patch.object(updater, "frozen", return_value=False), patch.object(updater, 
     st = updater.check()
 check("network failure is reported as an error", "network unreachable" in st["error"] and st["checked"] > 0)
 
+# Commit feed unavailable: falls back to the main branch URL with a timestamp, and the manifest still works.
+requested.clear()
+
+
+def atom_down_get(url, timeout):
+    requested.append(url)
+    if url == updater.COMMITS_ATOM:
+        raise OSError("feed down")
+    return FakeResp(json.dumps(manifest(version="3.3.0")), url)
+
+
+with patch.object(updater, "UPDATE_KEYS", (TEST_PUB,)), patch.object(updater, "frozen", return_value=False), \
+        patch.object(updater, "_get", side_effect=atom_down_get):
+    st = updater.check()
+check("without the commit feed, check falls back to latest.json on main with a timestamp",
+      st["available"] is True and len(requested) == 2 and requested[1].startswith(updater.LATEST_URL + "?t="), str(requested))
+with patch.object(updater, "_get", side_effect=lambda url, timeout: FakeResp(b"<html>no commit</html>", url)):
+    fallback = updater._manifest_url(5)
+check("a commit feed without a commit id yields the timestamped fallback URL",
+      fallback.startswith(updater.LATEST_URL + "?t="), fallback)
+
 # ---------------------------------------------------------------- download verification and staging
 reset_state()
 good = b"new-hrazcode-binary" * 10
@@ -258,6 +283,8 @@ calls = []
 
 def fake_get_flow(url, timeout):
     calls.append(url)
+    if url == updater.COMMITS_ATOM:
+        return FakeResp(ATOM, url)
     if "latest.json" in url:
         return FakeResp(json.dumps(good_info), url)
     return FakeResp(good, url)
@@ -269,8 +296,9 @@ with patch.object(updater, "UPDATE_KEYS", (TEST_PUB,)), patch.object(updater, "f
     first_calls = list(calls)
     st2 = updater.check(download=True)
 check("frozen exe downloads a newer signed update and becomes ready",
-      st["ready"] is True and st["available"] is True and len(first_calls) == 2 and first_calls[1] == good_info["url"])
-check("an already staged update is not downloaded again", len(calls) == 3)
+      st["ready"] is True and st["available"] is True and len(first_calls) == 3
+      and first_calls[1] == PINNED_LATEST and first_calls[2] == good_info["url"], str(first_calls))
+check("an already staged update is not downloaded again", len(calls) == 5)
 check("state reports ready/latest/current/can_install for the UI",
       st2["ready"] is True and st2["latest"] == "3.3.0" and st2["current"] == updater.VERSION and st2["can_install"] is True)
 
@@ -282,6 +310,8 @@ same_version_info = manifest(version=updater.VERSION, sha=hashlib.sha256(good).h
 
 def fake_get_same(url, timeout):
     calls.append(url)
+    if url == updater.COMMITS_ATOM:
+        return FakeResp(ATOM, url)
     if "latest.json" in url:
         return FakeResp(json.dumps(same_version_info), url)
     return FakeResp(good, url)
@@ -290,14 +320,14 @@ def fake_get_same(url, timeout):
 with patch.object(updater, "UPDATE_KEYS", (TEST_PUB,)), patch.object(updater, "frozen", return_value=True), \
         patch.object(updater, "own_sha", return_value="e" * 64), patch.object(updater, "_get", side_effect=fake_get_same):
     st = updater.check()
-check("same version, different exe sha: updated (e.g. a rebuilt release)", st["available"] is True and st["ready"] is True and len(calls) == 2)
+check("same version, different exe sha: updated (e.g. a rebuilt release)", st["available"] is True and st["ready"] is True and len(calls) == 3)
 
 reset_state()
 calls.clear()
 with patch.object(updater, "UPDATE_KEYS", (TEST_PUB,)), patch.object(updater, "frozen", return_value=True), \
         patch.object(updater, "own_sha", return_value=same_version_info["sha256"]), patch.object(updater, "_get", side_effect=fake_get_same):
     st = updater.check()
-check("same version, same sha: nothing to do, no download", st["available"] is False and len(calls) == 1)
+check("same version, same sha: nothing to do, no download", st["available"] is False and len(calls) == 2)
 
 # ---------------------------------------------------------------- legacy cleanup and startup install
 reset_state()

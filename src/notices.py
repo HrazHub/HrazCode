@@ -1,8 +1,11 @@
 """Announcements and maintenance mode for HrazCode, read from HrazHub/HrazCode on GitHub.
 
-The live file is https://raw.githubusercontent.com/HrazHub/HrazCode/main/notices.json. The old openhop.cfd
-endpoints stay disabled. Data is validated by sanitize() before anything is shown, and the last good copy is
-kept for a few hours if GitHub can't be reached.
+The live file is HrazHub/HrazCode's notices.json on main: HrazCode asks GitHub's commit feed for the newest commit
+on main and reads the file at that commit, because raw.githubusercontent.com caches branch URLs for up to 5 minutes
+(and ignores query strings), which would delay maintenance. If the commit feed can't be read it falls back to
+https://raw.githubusercontent.com/HrazHub/HrazCode/main/notices.json. The old openhop.cfd endpoints stay disabled.
+Data is validated by sanitize() before anything is shown, and the last good copy is kept for a few hours if GitHub
+can't be reached.
 
 Maintenance modes:
   notice      a popup when the app opens + a banner.
@@ -28,6 +31,7 @@ from ouc_common import DEST_DIR, VERSION, append_log
 # stay disabled, so cached announcements, ads or maintenance from an older install can never be used.
 PRIVATE_SERVER_ENABLED = True
 NOTICES_URL = "https://raw.githubusercontent.com/HrazHub/HrazCode/main/notices.json"
+COMMITS_ATOM = "https://github.com/HrazHub/HrazCode/commits/main.atom"
 LEGACY_NOTICES_URL = ""
 CACHE_FILE = DEST_DIR / "notices.json"
 STATE_FILE = DEST_DIR / "notices_state.json"   # dismissed notices, "continue anyway" choices
@@ -63,6 +67,7 @@ _lock = threading.Lock()
 _VER_RE = re.compile(r"^\d{1,4}(\.\d{1,4}){0,3}$")
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 _ORDER_RE = re.compile(r"o_[a-z0-9]{10}")
+_COMMIT_RE = re.compile(r"Grit::Commit/([0-9a-f]{40})")
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f​-‏‪-‮⁦-⁩]")
 
 
@@ -291,6 +296,24 @@ def _turbo_since() -> int:
         return -1
 
 
+def _pinned_url(url: str, timeout: float) -> str:
+    """notices.json at the newest commit on main, or "" when unknown. Commit URLs bypass raw.githubusercontent.com's
+    5-minute cache of branch URLs, so turning maintenance on or off shows up on the very next check."""
+    if url != NOTICES_URL:
+        return ""
+    try:
+        req = urllib.request.Request(COMMITS_ATOM, headers={"User-Agent": f"HrazCode/{VERSION}",
+                                                            "Accept": "application/atom+xml", "Cache-Control": "no-cache"})
+        with _urlopen(req, timeout) as resp:
+            if resp.status != 200:
+                return ""
+            body = resp.read(128 * 1024).decode("utf-8", "replace")
+    except Exception:
+        return ""
+    found = _COMMIT_RE.search(body)
+    return f"https://raw.githubusercontent.com/HrazHub/HrazCode/{found.group(1)}/notices.json" if found else ""
+
+
 def fetch(timeout: float = 10.0) -> bool:
     """Read notices.json from GitHub and keep it as the new cache; on failure keep the last good copy.
     The answer also brings the Turbo list when Turbo is on (one request instead of two)."""
@@ -299,14 +322,23 @@ def fetch(timeout: float = 10.0) -> bool:
     since = _turbo_since()
     extra: dict = {}
     for url in [u for u in (NOTICES_URL, LEGACY_NOTICES_URL) if u]:
-        try:
-            if url == NOTICES_URL and since >= 0:
-                data = _download(f"{url}?turbo_since={since}", timeout, TURBO_MAX_BYTES, extra)
-            else:
-                data = _download(url, timeout)
-            break
-        except Exception as exc:
-            append_log(LOG_FILE, f"couldn't read notices from {url}: {exc}")
+        targets = [url]
+        if url == NOTICES_URL:
+            pinned = _pinned_url(url, timeout)
+            if pinned:
+                targets.insert(0, pinned)
+        for target in targets:
+            try:
+                if url == NOTICES_URL and since >= 0:
+                    data = _download(f"{target}?turbo_since={since}", timeout, TURBO_MAX_BYTES, extra)
+                else:
+                    data = _download(target, timeout)
+                break
+            except Exception as exc:
+                append_log(LOG_FILE, f"couldn't read notices from {target}: {exc}")
+        else:
+            continue
+        break
     else:
         return False
     if extra.get("turbo"):
