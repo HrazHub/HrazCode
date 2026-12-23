@@ -1,13 +1,13 @@
 {
   "v": 1,
-  "updated": 1798012311,
+  "updated": 1798012500,
   "next_check_s": 300,
   "maintenance": {
-    "mode": "block_soft",
+    "mode": "block",
     "title": "HrazCode is under maintenance",
-    "message": "We are getting the next update ready. HrazCode is paused for a short while - OpenCode keeps working.",
+    "message": "We are preparing a big update. HrazCode is paused and will be back online early this week. OpenCode keeps working.",
     "title_es": "HrazCode está en mantenimiento",
-    "message_es": "Estamos preparando la próxima actualización. HrazCode está en pausa por un momento - OpenCode sigue funcionando.",
+    "message_es": "Estamos preparando una gran actualización. HrazCode está en pausa y volverá a estar en línea a principios de esta semana. OpenCode sigue funcionando.",
     "until": 0,
     "link": "",
     "min_version": "",
