@@ -276,7 +276,8 @@ serve(maint={"mode": "block", "title": "Future only", "min_version": "9.0.0"})
 check("maintenance above the current version is ignored", notices.current()["maintenance"]["mode"] == "off" and not notices.blocked())
 serve(maint={"mode": "block", "title": "Old only", "max_version": "3.1.9"})
 check("maintenance below the current version is ignored", notices.current()["maintenance"]["mode"] == "off" and not notices.blocked())
-serve(maint={"mode": "block", "title": "Mine", "min_version": "3.2.0", "max_version": "3.2.9"})
+_line = ".".join(notices.VERSION.split(".")[:2])
+serve(maint={"mode": "block", "title": "Mine", "min_version": _line + ".0", "max_version": _line + ".9"})
 check("maintenance inside the version range applies", notices.blocked())
 
 # Skip flag for development PCs: maintenance off, announcements still shown.

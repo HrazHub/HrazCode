@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog — HrazCode</title>
-  <meta name="description" content="Every HrazCode release, including the 3.2.0 signed auto-update and maintenance update, the 3.1.0 Antigravity launch and the 3.0.0 Control Deck interface.">
+  <meta name="description" content="Every HrazCode release, including the 4.0.0 Insights, command palette, backup and OpenCode Desktop 2.6+ update, the 3.2.0 signed auto-update and maintenance update, the 3.1.0 Antigravity launch and the 3.0.0 Control Deck interface.">
   <meta name="theme-color" content="#0b1322">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="assets/hrazcode-icon.png" type="image/png">
@@ -25,7 +25,7 @@
       <a class="brand" href="index.html#top" aria-label="HrazCode home">
         <img class="brand-icon" src="assets/hrazcode-icon.png" width="36" height="36" alt="">
         <span class="brand-name">HrazCode</span>
-        <span class="brand-version">v3.2.0</span>
+        <span class="brand-version">v4.0.0</span>
       </a>
 
       <nav class="desktop-nav" aria-label="Primary">
@@ -56,7 +56,7 @@
       <a href="index.html#faq">FAQ</a>
       <a class="mobile-download" href="downloads/HrazCode-Setup.exe" download>
         <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-        Download HrazCode 3.2.0
+        Download HrazCode 4.0.0
       </a>
     </nav>
   </header>
@@ -70,7 +70,7 @@
         <div class="cta-row">
           <a class="btn btn-primary" href="downloads/HrazCode-Setup.exe" download>
             <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-            Download 3.2.0
+            Download 4.0.0
           </a>
           <a class="btn btn-ghost" href="index.html#top">
             Back to home
@@ -85,8 +85,42 @@
         <div class="changelog-list">
           <article class="release-entry">
             <div class="release-entry-head">
-              <h2>3.2.0</h2>
+              <h2>4.0.0</h2>
               <span class="release-tag">Latest</span>
+              <span class="release-date">December 25, 2026</span>
+            </div>
+            <p class="release-intro">A big release: HrazCode 4.0 adds a local-only <strong>Insights</strong> dashboard, a keyboard <strong>Command Palette</strong> and <strong>Backup &amp; Restore</strong> for your preferences, while the protection engine stays the same.</p>
+
+            <div class="notes-group">
+              <h3>Highlights</h3>
+              <ul>
+                <li><strong>Insights, local to this PC.</strong> A new dashboard shows tokens, cache hits, chats, top projects and models, recent chats and HrazCode's protection counters for the last 7, 14 or 30 days.</li>
+                <li><strong>Command Palette.</strong> Press <code>Ctrl+K</code> (or <code>Ctrl+/</code>) to jump to any section or run actions like getting a new IP, switching theme or language, exporting settings or refreshing Insights, all from the keyboard.</li>
+                <li><strong>Backup &amp; Restore.</strong> Export your HrazCode preferences to one JSON file, restore them later or on another PC, or reset them to defaults. Chats, projects and proxies are never included.</li>
+                <li><strong>OpenCode Desktop 2.6+ support.</strong> OpenCode Desktop 2.6 replaced its Electron shell with a native app (<code>opencode-desktop.exe</code>). HrazCode now finds and opens it, keeps <code>opencode://</code> links on it, uses its newest bundled CLI and keeps auto-rotate and auto-continue working, so updating OpenCode no longer ends in &quot;cannot find opencode.exe&quot;. The HrazCode wordmark, limit-card hiding and chat extras stay Electron-only (up to 2.5.x); the native app's files are never modified.</li>
+              </ul>
+            </div>
+            <div class="notes-group">
+              <h3>Improvements</h3>
+              <ul>
+                <li><strong>Read-only and cached.</strong> Insights reads OpenCode's database strictly read-only, caches results for a few seconds and never slows the 3-second status check. Missing or old databases just show an empty state.</li>
+                <li><strong>Validated restores.</strong> Restoring a backup validates every key and value before anything changes, shows exactly what will change and asks first. Resetting asks for confirmation too.</li>
+                <li><strong>Fits both views.</strong> The Insights button joins the rail in both Simple and Advanced views, and the top bar has a palette button with the <code>Ctrl+K</code> hint.</li>
+              </ul>
+            </div>
+            <div class="notes-group kept">
+              <h3>Kept exactly as before</h3>
+              <ul>
+                <li><strong>OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates and maintenance work as before</strong> (on the Electron desktop up to 2.5.x and the native 2.6+ app).</li>
+                <li><strong>Insights, backups and the palette work fully offline:</strong> no accounts, no ads, no ranking, nothing uploaded.</li>
+                <li><strong>The HrazCode mark, the Early Access badge and the <code>based on the original : Harraz</code> footer</strong> stay right where they belong.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="release-entry">
+            <div class="release-entry-head">
+              <h2>3.2.0</h2>
               <span class="release-date">December 23, 2026</span>
             </div>
             <p class="release-intro">A connectivity release: HrazCode now updates itself from its own GitHub repository and shows maintenance notices automatically, while the protection engine stays the same.</p>
@@ -252,7 +286,7 @@
           <div>
             <div class="eyebrow">Ready when you are</div>
             <h2>Get the latest release.</h2>
-            <p>Download HrazCode 3.2.0 for Windows and keep OpenCode updated from one Control Deck, with Desktop, CLI and Antigravity launches ready.</p>
+            <p>Download HrazCode 4.0.0 for Windows and keep OpenCode updated from one Control Deck, with Insights, the command palette, settings backup and restore, and Desktop, CLI and Antigravity launches ready.</p>
           </div>
           <a class="btn btn-primary btn-lg" href="downloads/HrazCode-Setup.exe" download>
             <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
@@ -272,7 +306,7 @@
             <span class="brand-name">HrazCode</span>
           </a>
           <p>A quiet controller for OpenCode. Built for Windows 10 and 11.</p>
-          <div class="footer-status"><span class="live-dot"></span> Version 3.2.0 · Early Access</div>
+          <div class="footer-status"><span class="live-dot"></span> Version 4.0.0 · Early Access</div>
         </div>
 
         <div class="footer-col">

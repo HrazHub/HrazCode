@@ -15,6 +15,7 @@ import threading
 import time
 
 from ouc_common import (
+    _native_desktop_exe,
     cli_lane_env,
     ensure_cli_mcp_config,
     find_opencode_cli,
@@ -354,6 +355,17 @@ def _run_with_private_server(target: str, args: list[str], env: dict[str, str]) 
         _stop_server(server, job)
 
 
+def _desktop_launch_args(target: str, args: list[str], proxy_url: str) -> list[str]:
+    """Extra switches for launching OpenCode Desktop through the lane.
+
+    Electron builds (up to 2.5.x) take Chromium's --proxy-server. The native app (2.6+) has no Chromium switches
+    and does not need them: its engine takes the proxy from the HTTPS_PROXY/HTTP_PROXY environment it inherits.
+    """
+    if _native_desktop_exe(target):
+        return list(args)
+    return [f"--proxy-server={proxy_url}", *args]
+
+
 def main() -> int:
     args = sys.argv[1:]
 
@@ -365,7 +377,7 @@ def main() -> int:
     if desktop_mode:
         target = find_opencode_desktop()
         if not target:
-            print("OpenCode.exe desktop app not found.", file=sys.stderr)
+            print("OpenCode Desktop app not found.", file=sys.stderr)
             return 1
     else:
         ensure_cli_mcp_config()
@@ -414,7 +426,7 @@ def main() -> int:
     launch_args = list(args)
     try:
         if desktop_mode:
-            launch_args = [f"--proxy-server={proxy_url}", *launch_args]
+            launch_args = _desktop_launch_args(target, launch_args, proxy_url)
             return _run_child(target, launch_args, env)
         if _needs_private_server(launch_args):
             return _run_with_private_server(target, launch_args, env)

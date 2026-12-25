@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Iterator
 
 APP_NAME = "HrazCode"
-VERSION = "3.2.0"
+VERSION = "4.0.0"
 BRAND = "HrazCode"
 # Names used by earlier releases. They are only kept to migrate old data and to recognise (and clean up)
 # shims, folders and settings the previous versions left behind.
@@ -354,6 +354,11 @@ OLD_MUTEX_GUARD = "OpencodeUnlimitedGuard"
 OLD_FW_RULE_PREFIX = "OUC_LEAKGUARD_"
 PREV_FW_RULE_PREFIX = "OPENHOP_LEAKGUARD_"
 SERVICE_PROXY_PORT = int(os.environ.get("OUC_SERVICE_PROXY_PORT", "41987"))
+# OpenCode Desktop 2.6+ replaced the Electron shell with a native app: opencode-desktop.exe beside
+# opencode-desktop.dll. The old Electron app was OpenCode.exe with resources\app.asar. Beta/dev builds
+# use slightly different exe names in the same layout.
+_NATIVE_DESKTOP_NAMES = ("opencode-desktop.exe", "opencode beta.exe", "opencode dev.exe")
+_NATIVE_DESKTOP_DLL = "opencode-desktop.dll"
 
 if IS_WINDOWS:
     _WARP_CANDIDATES = (
@@ -364,6 +369,11 @@ if IS_WINDOWS:
     _OPENCODE_CANDIDATES = (
         LOCAL_APPDATA / "Programs" / "ai.oliviacode.desktop" / "resources" / "opencode-cli.exe",
         LOCAL_APPDATA / "Programs" / "ai.opencode.desktop" / "resources" / "opencode-cli.exe",
+        LOCAL_APPDATA / "Programs" / "ai.opencode.desktop" / "opencode-cli.exe",
+        Path(r"C:\Program Files\ai.opencode.desktop\opencode-cli.exe"),
+        Path(r"C:\Program Files\OpenCode\opencode-cli.exe"),
+        Path(r"C:\Program Files (x86)\ai.opencode.desktop\opencode-cli.exe"),
+        Path(r"C:\Program Files (x86)\OpenCode\opencode-cli.exe"),
         Path.home() / ".opencode" / "bin" / "opencode.exe",
         LOCAL_APPDATA / "opencode" / "opencode.exe",
         Path.home() / ".bun" / "bin" / "opencode.exe",
@@ -552,6 +562,24 @@ def _version_key(path: Path) -> tuple[int, ...]:
     return tuple(int(p) for p in m.group(1).split(".")) if m else ()
 
 
+def _cli_version(path: Path) -> tuple[int, ...]:
+    """Version of an opencode-cli candidate: from its staged folder name (cli\\\\2.6.7-x64-<id>, cli\\\\2.5.1-x64),
+    else from the opencode-cli.version file the native OpenCode Desktop (2.6+) keeps next to its CLI, else any
+    dotted version in the path."""
+    key = _version_key(path)
+    if key:
+        return key
+    try:
+        info = path.with_name("opencode-cli.version")
+        if info.is_file():
+            m = re.search(r"(\d+(?:\.\d+)+)", info.read_text(encoding="utf-8", errors="replace")[:64])
+            if m:
+                return tuple(int(x) for x in m.group(1).split("."))
+    except Exception:
+        pass
+    return ()
+
+
 def _merge_mcp_entry(path: Path, name: str, entry: dict) -> None:
     """Add or repair one MCP server in an OpenCode JSON config, preserving everything else."""
     try:
@@ -581,7 +609,7 @@ def find_web_tools_host() -> str | None:
     """Locate a desktop build that ships HrazCode's resources\\web-tools.mjs.
 
     Kept separate from find_opencode_desktop(): web-tools runs inside the rebranded Electron build
-    (HrazCode.exe) even when "Launch OpenCode Desktop" must open the genuine OpenCode.exe.
+    (HrazCode.exe) even when "Launch OpenCode Desktop" must open the genuine OpenCode Desktop.
     """
     if not IS_WINDOWS:
         return None
@@ -665,6 +693,79 @@ def ensure_cli_mcp_config() -> None:
         pass
 
 
+def _native_desktop_exe(path: str | Path | None) -> bool:
+    """True for the native OpenCode Desktop (2.6+): opencode-desktop.exe beside opencode-desktop.dll."""
+    try:
+        p = Path(str(path))
+        return (p.is_file() and p.name.lower() in _NATIVE_DESKTOP_NAMES
+                and (p.parent / _NATIVE_DESKTOP_DLL).is_file())
+    except Exception:
+        return False
+
+
+def _electron_desktop_exe(path: str | Path | None) -> bool:
+    """True for the Electron OpenCode Desktop (up to 2.5.x): OpenCode.exe with resources\\app.asar."""
+    try:
+        p = Path(str(path))
+        return p.is_file() and (p.parent / "resources" / "app.asar").is_file()
+    except Exception:
+        return False
+
+
+def _desktop_exe_in(folder: Path) -> Path | None:
+    """The genuine OpenCode Desktop GUI exe in an install folder (native 2.6+ first, then Electron)."""
+    for name in _NATIVE_DESKTOP_NAMES:
+        exe = folder / name
+        if _native_desktop_exe(exe):
+            return exe
+    exe = folder / "OpenCode.exe"
+    if _electron_desktop_exe(exe):
+        return exe
+    return None
+
+
+def _opencode_desktop_dirs() -> list[Path]:
+    """Windows folders where genuine OpenCode Desktop may be installed (Electron up to 2.5.x or native 2.6+)."""
+    dirs: list[Path] = [
+        LOCAL_APPDATA / "Programs" / "ai.opencode.desktop",
+        LOCAL_APPDATA / "Programs" / "OpenCode",
+        LOCAL_APPDATA / "OpenCode",
+        LOCAL_APPDATA / "ai.opencode.desktop",
+        Path(r"C:\Program Files\OpenCode"),
+        Path(r"C:\Program Files\ai.opencode.desktop"),
+        Path(r"C:\Program Files (x86)\OpenCode"),
+        Path(r"C:\Program Files (x86)\ai.opencode.desktop"),
+    ]
+    # Beta/dev channels and the folder the native updater stages the new app in
+    # (%LOCALAPPDATA%\Programs\ai.opencode.desktop.beta, .ai.opencode.desktop.prestage-<id>, ...).
+    try:
+        for folder in sorted((LOCAL_APPDATA / "Programs").iterdir()):
+            low = folder.name.lower()
+            if folder.is_dir() and "ai.opencode.desktop" in low and "oliviacode" not in low and folder not in dirs:
+                dirs.append(folder)
+    except Exception:
+        pass
+    return dirs
+
+
+def _native_appdata_dirs(appdata: Path) -> list[Path]:
+    """Per-user data folders of the native OpenCode Desktop (2.6+): %APPDATA%\\rune-opencode.stable, etc."""
+    out: list[Path] = []
+    roots = [appdata, LOCAL_APPDATA]
+    extra = os.environ.get("RUNE_DIRS_ROOT", "").strip()
+    if extra:
+        roots.insert(0, Path(extra) / "data")
+    for root in roots:
+        try:
+            for d in sorted(root.iterdir()):
+                low = d.name.lower()
+                if d.is_dir() and "rune-opencode" in low and d not in out:
+                    out.append(d)
+        except OSError:
+            pass
+    return out
+
+
 def find_opencode_cli() -> str | None:
     """Locate the real opencode CLI binary, skipping wrapper shims and older bundled copies."""
     env_bin = os.environ.get("OUC_REAL_BIN", "").strip()
@@ -673,28 +774,46 @@ def find_opencode_cli() -> str | None:
 
     appdata = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
 
-    # 1. The rebranded desktop keeps its current CLI in AppData\Roaming\<desktop>\cli\<version>.
-    #    Prefer the newest one: the copy in resources\ can lag behind the database schema.
+    # 1. The desktop apps keep their current CLI in AppData\Roaming\<desktop>\cli\<version>. Native
+    #    OpenCode Desktop 2.6+ stages its CLI under its per-user folder (rune-opencode.stable\cli\<version>-x64-<id>;
+    #    beta/dev channels use rune-opencode.beta / rune-opencode.pr-<id>), and its app folder ships
+    #    opencode-cli.exe next to opencode-desktop.exe. Prefer the newest one: the copy in resources\ can lag
+    #    behind the database schema.
     cli_candidates: list[Path] = []
     for desktop_dir in ("ai.oliviacode.desktop", "ai.opencode.desktop"):
         cli_dir = appdata / desktop_dir / "cli"
         if cli_dir.is_dir():
             cli_candidates.extend(p for p in cli_dir.rglob("opencode-cli.exe") if p.is_file())
-    for p in sorted(cli_candidates, key=_version_key, reverse=True):
+    for native_dir in _native_appdata_dirs(appdata):
+        try:
+            cli_dir = native_dir / "cli"
+            if cli_dir.is_dir():
+                cli_candidates.extend(p for p in cli_dir.rglob("opencode-cli.exe") if p.is_file())
+        except OSError:
+            pass
+    for folder in _opencode_desktop_dirs():
+        for rel in (("opencode-cli.exe",), ("resources", "opencode-cli.exe")):
+            candidate = folder.joinpath(*rel)
+            if candidate.is_file():
+                cli_candidates.append(candidate)
+    for candidate in _OPENCODE_CANDIDATES:
+        if candidate.is_file():
+            cli_candidates.append(candidate)
+    seen_cli: set[str] = set()
+    for p in sorted(cli_candidates, key=_cli_version, reverse=True):
+        key = str(p).lower()
+        if key in seen_cli:
+            continue
+        seen_cli.add(key)
         if _usable_opencode(p):
             return str(p)
 
-    # 2. Standard install locations (bundled CLI next to the desktop app, or a standalone install).
-    for candidate in _OPENCODE_CANDIDATES:
-        if _usable_opencode(candidate):
-            return str(candidate)
-
-    # 3. npm's global CLI is a last resort: older npm releases can be incompatible with the current DB.
+    # 2. npm's global CLI is a last resort: older npm releases can be incompatible with the current DB.
     npm_cli = appdata / "npm" / "opencode.cmd"
     if _usable_opencode(npm_cli):
         return str(npm_cli)
 
-    # 4. PATH lookup
+    # 3. PATH lookup
     for name in ("opencode.exe", "opencode"):
         found = shutil.which(name)
         if not found:
@@ -708,7 +827,7 @@ def find_opencode_cli() -> str | None:
             if d and not is_own_path(d) and _usable_opencode(Path(d) / "opencode"):
                 return str(Path(d) / "opencode")
 
-    # 5. A running CLI is still better than nothing, but never npm's old copy and never our own shim.
+    # 4. A running CLI is still better than nothing, but never npm's old copy and never our own shim.
     try:
         import psutil
         for p in psutil.process_iter(["name", "exe"]):
@@ -732,33 +851,37 @@ def find_opencode_cli() -> str | None:
 
 
 def _is_desktop_exe(exe: str) -> bool:
-    """True for an Electron GUI (resources\app.asar beside it), False for the CLI or anything else.
-
-    This only checks the Electron shape; callers must still verify the app is OpenCode/HrazCode.
-    """
+    """True for an OpenCode Desktop GUI binary, Electron (resources\\app.asar beside OpenCode.exe) or the native
+    app 2.6+ (opencode-desktop.exe beside opencode-desktop.dll). Callers still verify it is OpenCode's."""
     try:
         p = Path(exe)
-        return p.is_file() and (p.parent / "resources" / "app.asar").is_file()
+        return _electron_desktop_exe(p) or _native_desktop_exe(p)
     except Exception:
         return False
 
 
 def _running_original_desktop() -> str | None:
-    """A running genuine OpenCode window. Never HrazCode's rebranded build or its MCP host."""
+    """A running genuine OpenCode Desktop window (Electron OpenCode.exe or native opencode-desktop.exe).
+    Never HrazCode's rebranded build or its MCP host."""
     try:
         import psutil
         for p in psutil.process_iter(["name", "exe", "cmdline"]):
             try:
-                if (p.info.get("name") or "").lower() != "opencode.exe":
-                    continue
+                name = (p.info.get("name") or "").lower()
                 exe = p.info.get("exe") or ""
-                if not exe or is_own_path(exe) or not _is_desktop_exe(exe):
+                if not exe or is_own_path(exe):
+                    continue
+                if name == "opencode.exe" and _electron_desktop_exe(exe):
+                    pass  # Electron build (up to 2.5.x)
+                elif name in _NATIVE_DESKTOP_NAMES and _native_desktop_exe(exe):
+                    pass  # native build (2.6+)
+                else:
                     continue
                 if Path(exe).parent.name.lower() == "ai.oliviacode.desktop":
                     continue
                 # web-tools.mjs keeps an Electron exe alive as a Node MCP server; it is not the app window.
                 cmdline = " ".join(p.info.get("cmdline") or []).lower()
-                if "web-tools.mjs" in cmdline:
+                if name == "opencode.exe" and "web-tools.mjs" in cmdline:
                     continue
                 return str(exe)
             except Exception:
@@ -783,24 +906,14 @@ def find_opencode_desktop() -> str | None:
     if running:
         return running
 
-    original_dirs = (
-        LOCAL_APPDATA / "Programs" / "ai.opencode.desktop",
-        LOCAL_APPDATA / "Programs" / "OpenCode",
-        LOCAL_APPDATA / "OpenCode",
-        Path(r"C:\Program Files\OpenCode"),
-        Path(r"C:\Program Files\ai.opencode.desktop"),
-        Path(r"C:\Program Files (x86)\OpenCode"),
-        Path(r"C:\Program Files (x86)\ai.opencode.desktop"),
-    )
-    for folder in original_dirs:
-        exe = folder / "OpenCode.exe"
-        try:
-            if exe.is_file() and _is_desktop_exe(str(exe)):
-                return str(exe)
-        except Exception:
-            pass
+    # Native layout: opencode-desktop.exe (2.6+) beside its dll, or the Electron OpenCode.exe, in the
+    # stable install folder first, then beta/dev and the folder the updater prestages the new app in.
+    for folder in _opencode_desktop_dirs():
+        exe = _desktop_exe_in(folder)
+        if exe:
+            return str(exe)
 
-    # 3. A Desktop / Start Menu shortcut that points at a genuine OpenCode.exe
+    # 3. A Desktop / Start Menu shortcut that points at a genuine OpenCode Desktop exe
     try:
         import win32com.client
         shell = win32com.client.Dispatch("WScript.Shell")
@@ -816,7 +929,8 @@ def find_opencode_desktop() -> str | None:
                     try:
                         sc = shell.CreateShortCut(str(lnk))
                         target_path = sc.Targetpath
-                        if (target_path and Path(target_path).name.lower() == "opencode.exe"
+                        target_name = Path(target_path).name.lower() if target_path else ""
+                        if (target_path and (target_name == "opencode.exe" or target_name in _NATIVE_DESKTOP_NAMES)
                                 and not is_own_path(target_path) and _is_desktop_exe(target_path)):
                             return str(target_path)
                     except Exception:
@@ -858,7 +972,17 @@ def ensure_opencode_protocol(exe: str | None = None) -> bool:
             pass
         low = current.lower()
         if current and not any(word in low for word in ("hrazcode", "oliviacode", "opencode-unlimited")):
-            return True
+            # Leave a handler the user chose, unless it points at an exe that is gone (for example the old
+            # Electron OpenCode.exe after OpenCode Desktop updated itself in place to the native 2.6+ app).
+            target = current.strip()
+            if target.startswith('"'):
+                end = target.find('"', 1)
+                target = target[1:end] if end > 0 else target.strip('"')
+            else:
+                m = re.match(r"(?i)(.+?\.exe)\b", target)
+                target = m.group(1) if m else target.split(" ")[0]
+            if target and Path(target).is_file():
+                return True
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
             winreg.SetValueEx(key, "", 0, winreg.REG_SZ, f'"{exe}" "%1"')
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Classes\opencode") as key:

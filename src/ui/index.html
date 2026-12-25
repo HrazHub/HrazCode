@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>HrazCode v3.2.0</title>
+<title>HrazCode v4.0.0</title>
 <style>
   /* ==========================================================================
      HrazCode 3.1 — "Control Deck" interface
@@ -134,6 +134,9 @@
     --i-spin: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'><path d='M21 12a9 9 0 1 1-6.22-8.56'/></svg>");
     --i-grid: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='7.5' height='7.5' rx='1.6'/><rect x='13.5' y='3' width='7.5' height='7.5' rx='1.6'/><rect x='3' y='13.5' width='7.5' height='7.5' rx='1.6'/><rect x='13.5' y='13.5' width='7.5' height='7.5' rx='1.6'/></svg>");
     --i-settings: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/></svg>");
+    --i-bars: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 20v-4M12 20V10M18 20V4'/></svg>");
+    --i-sun: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41'/></svg>");
+    --i-moon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z'/></svg>");
   }
 
   /* ---------- Light theme: cool "ice paper", not the old warm beige ---------- */
@@ -315,6 +318,9 @@
   [data-icon="file"]      { --icon: var(--i-file); }
   [data-icon="grid"]      { --icon: var(--i-grid); }
   [data-icon="settings"]  { --icon: var(--i-settings); }
+  [data-icon="bars"]      { --icon: var(--i-bars); }
+  [data-icon="sun"]       { --icon: var(--i-sun); }
+  [data-icon="moon"]      { --icon: var(--i-moon); }
 
   .btn:disabled[data-icon]::before,
   .action:disabled[data-icon]::before,
@@ -2289,6 +2295,419 @@
     flex-shrink: 0;
   }
   .appset .update-row { grid-column: 1 / -1; }
+  .appset .backup-row { grid-column: 1 / -1; flex-wrap: wrap; }
+  .backup-actions { flex-wrap: wrap; }
+
+  /* ==========================================================================
+     INSIGHTS (v4): local-only activity summary
+     ========================================================================== */
+  .card.ins { padding: 20px 22px 22px; }
+  .ins-head { flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .ins-local {
+    font-size: 10.5px;
+    color: var(--dim);
+    padding-left: 10px;
+    border-left: 1px solid var(--line-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ins-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .ins-body { display: flex; flex-direction: column; gap: 12px; }
+  .ins-loading { padding: 26px 0; text-align: center; font-size: 12px; color: var(--muted); }
+  .ins-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--line-2);
+    background: var(--inset-2);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .ins-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .ins-tile {
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--inset-2);
+  }
+  .ins-tile.lead {
+    border-color: var(--accent-line);
+    background: linear-gradient(180deg, var(--accent-soft), transparent 80%), var(--inset-2);
+  }
+  .ins-tile-k {
+    font-family: var(--display);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: var(--dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ins-tile.lead .ins-tile-k { color: var(--accent-text); }
+  .ins-tile-v {
+    margin-top: 5px;
+    font-family: var(--display);
+    font-size: 23px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ins-tile.lead .ins-tile-v { color: var(--accent-text); }
+  .ins-tile-s {
+    margin-top: 4px;
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ins-duo { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; }
+  .ins-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ins-block {
+    min-width: 0;
+    padding: 13px 14px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--inset-2);
+  }
+  .ins-block-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .ins-block-head h3 {
+    font-family: var(--display);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .ins-block-head span {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ins-chart {
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+    height: 118px;
+    padding: 4px 2px 5px;
+    border-bottom: 1px solid var(--line);
+    align-items: stretch;
+  }
+  .ins-day {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 3px;
+    min-width: 0;
+    height: 100%;
+    border-radius: 4px;
+  }
+  .ins-day:hover { background: var(--hover); }
+  .ins-bar-zone { flex: 1; display: flex; align-items: flex-end; min-height: 0; }
+  .ins-bar {
+    display: block;
+    width: 100%;
+    max-width: 24px;
+    margin: 0 auto;
+    border-radius: 4px 4px 2px 2px;
+    background: linear-gradient(180deg, var(--accent-hi), var(--accent-lo));
+    box-shadow: 0 0 10px var(--accent-soft);
+    opacity: 0.92;
+  }
+  .ins-bar.zero { height: 2px !important; border-radius: 2px; background: var(--line-2); box-shadow: none; opacity: 1; }
+  .ins-hop-zone { height: 8px; display: flex; align-items: flex-end; flex-shrink: 0; }
+  .ins-hop {
+    display: block;
+    width: 100%;
+    max-width: 24px;
+    margin: 0 auto;
+    border-radius: 999px;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber-line);
+  }
+  .ins-chart-empty {
+    position: absolute;
+    inset: 0 6px 12px;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--dim);
+    pointer-events: none;
+  }
+  .ins-axis {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--dim);
+  }
+  .ins-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 8px;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .ins-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .ins-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+  .ins-legend .lg-bar { background: linear-gradient(180deg, var(--accent-hi), var(--accent-lo)); }
+  .ins-legend .lg-hop { background: var(--amber); border-radius: 999px; box-shadow: 0 0 6px var(--amber-line); }
+  .ins-guard-block { display: flex; flex-direction: column; }
+  .ins-guard-off { font-size: 11.5px; line-height: 1.5; color: var(--muted); padding: 4px 0; }
+  .ins-subhead {
+    margin: 11px 0 6px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .ins-chips { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+  .ins-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 5px 9px 4px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--inset);
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .ins-chip b {
+    font-family: var(--display);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .ins-chip.amber { border-color: var(--amber-line); background: var(--amber-soft); }
+  .ins-chip.amber b { color: var(--amber-text); }
+  .ins-chip.off { opacity: 0.45; }
+  .ins-guard-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: auto;
+    padding-top: 12px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    line-height: 1.5;
+    color: var(--dim);
+  }
+  .ins-rank { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+  .ins-rank-row { min-width: 0; }
+  .ins-rank-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .ins-rank-name {
+    min-width: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ins-rank-prov { margin-left: 6px; font-family: var(--mono); font-size: 9.5px; font-weight: 400; color: var(--dim); }
+  .ins-rank-val { flex-shrink: 0; font-family: var(--mono); font-size: 9.5px; color: var(--muted); white-space: nowrap; }
+  .ins-rank-track { margin-top: 4px; height: 4px; border-radius: 999px; background: var(--inset); overflow: hidden; }
+  .ins-rank-track i { display: block; height: 100%; min-width: 3px; border-radius: 999px; background: linear-gradient(90deg, var(--violet), var(--accent)); }
+  .ins-rank-empty { font-size: 11.5px; line-height: 1.5; color: var(--dim); padding: 2px 0 4px; }
+  .ins-chats { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ins-chat {
+    min-width: 0;
+    padding: 8px 10px 9px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--inset);
+  }
+  .ins-chat-t {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ins-chat-m {
+    margin-top: 2px;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ==========================================================================
+     COMMAND PALETTE (v4): Ctrl+K / Ctrl+/
+     ========================================================================== */
+  .pal-btn { gap: 6px; padding: 0 9px; }
+  .pal-btn .pal-kbd {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.2px;
+    color: var(--dim);
+    padding: 1px 5px;
+    border: 1px solid var(--line-2);
+    border-radius: 5px;
+    background: var(--inset);
+    white-space: nowrap;
+  }
+  .palette-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 8500;
+    display: none;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 72px 20px 24px;
+    background: rgba(2, 5, 11, 0.58);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  html[data-theme="light"] .palette-backdrop { background: rgba(14, 28, 52, 0.34); }
+  .palette-backdrop.show { display: flex; animation: backdropIn 180ms var(--ease-out); }
+  .palette {
+    width: min(620px, 100%);
+    max-height: min(560px, calc(100vh - 100px));
+    display: flex;
+    flex-direction: column;
+    border-radius: 20px;
+    border: 1px solid var(--line-2);
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    box-shadow: var(--shadow-pop), var(--sheen);
+    overflow: hidden;
+    animation: modalIn 240ms var(--ease-out);
+  }
+  html[data-theme="light"] .palette { background: linear-gradient(180deg, #ffffff, #f1f5fb); }
+  .palette-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(110deg, var(--accent-soft), transparent 60%);
+  }
+  .palette-glyph { color: var(--accent-text); flex-shrink: 0; }
+  .palette-glyph::before { width: 18px; height: 18px; }
+  .palette-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    user-select: text;
+  }
+  .palette-input::placeholder { color: var(--dim); }
+  .palette-kbd, .palette-foot kbd {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--line-2);
+    background: var(--inset);
+    white-space: nowrap;
+  }
+  .palette-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .palette-group {
+    padding: 9px 8px 4px;
+    font-family: var(--display);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .palette-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .palette-item::before { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+  .palette-item:hover { background: var(--hover); border-color: var(--line); }
+  .palette-item.sel {
+    background: linear-gradient(90deg, var(--accent-soft), var(--violet-soft));
+    border-color: var(--accent-line);
+  }
+  .palette-item.sel::before { color: var(--accent-text); }
+  .palette-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .palette-item-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .palette-item-sub {
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .palette-item-hint { flex-shrink: 0; font-family: var(--mono); font-size: 10px; color: var(--accent-text); }
+  .palette-empty { padding: 28px 12px; text-align: center; font-size: 12px; color: var(--muted); }
+  .palette-foot {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 9px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--inset-2);
+    font-size: 10px;
+    color: var(--dim);
+  }
+  .palette-foot span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .palette-foot kbd + kbd { margin-left: 2px; }
 
   /* ==========================================================================
      SIMPLE VIEW HINT
@@ -2748,10 +3167,13 @@
     .mode-tabs { overflow-x: auto; scrollbar-width: none; }
     .mode-tabs::-webkit-scrollbar { display: none; }
     .mode-tab { flex: 0 0 auto; padding: 0 14px; }
+    .ins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 980px) {
     body { grid-template-columns: 78px minmax(0, 1fr); }
     .main { padding: 0 22px 40px; }
+    #btnPalette .pal-kbd { display: none; }
+    .ins-local { display: none; }
     .rail-nav { padding: 0 6px; }
     .rail-btn { font-size: 8px; letter-spacing: 0.7px; }
     .card { padding: 18px 18px; }
@@ -2775,6 +3197,10 @@
     .tool-group + .tool-group { border-left: 0; border-top: 1px solid var(--line); }
     .mode-desc { text-align: left; }
     .appset .lang-row, .appset .theme-row, .appset .launch-row { flex-wrap: wrap; }
+    .ins-head { align-items: flex-start; }
+    .ins-duo { grid-template-columns: minmax(0, 1fr); }
+    .ins-chats { grid-template-columns: minmax(0, 1fr); }
+    .ins-local { display: none; }
   }
   @media (max-width: 860px) {
     body {
@@ -2800,6 +3226,9 @@
     .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .brand::after { display: none; }
     .insp-credit { display: none; }
+    .palette-backdrop { padding: 56px 12px 16px; }
+    .ins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ins-two { grid-template-columns: minmax(0, 1fr); }
   }
   @media (min-width: 1480px) {
     .deck-head, .layout { max-width: 1180px; }
@@ -2846,7 +3275,7 @@
         <rect x="37" y="42" width="26" height="16" fill="#1f2125"/>
       </svg>
       <div class="wordmark"><span>Hraz</span><b>Code</b></div>
-      <button id="appVersion" class="ver" data-tip="changelog">v3.2.0</button>
+      <button id="appVersion" class="ver" data-tip="changelog">v4.0.0</button>
       <span class="ea-badge" title="Early Access build - features may change.">Early Access</span>
     </div>
     <div class="top-spacer"></div>
@@ -2862,6 +3291,7 @@
         <button data-set-view="simple" data-icon="monitor" data-i18n-title="view.simple"><span data-i18n="view.simple">Simple</span></button>
         <button data-set-view="advanced" data-icon="wrench" data-i18n-title="view.advanced"><span data-i18n="view.advanced">Advanced</span></button>
       </div>
+      <button id="btnPalette" class="btn btn-sm btn-ghost pal-btn" data-icon="search" data-tip="palette" data-i18n-title="palette.open"><span class="pal-kbd">Ctrl K</span></button>
       <button id="btnRefresh" class="btn btn-sm btn-ghost btn-icon" data-icon="rotate" data-tip="refresh" data-i18n-title="refresh"></button>
     </div>
     <div class="win-controls">
@@ -2875,11 +3305,12 @@
   <nav class="rail" aria-label="HrazCode deck sections">
     <div class="rail-head" aria-hidden="true">
       <span class="rail-line"></span>
-      <span class="rail-code">v3.2</span>
+      <span class="rail-code">v4.0</span>
     </div>
     <div class="rail-nav">
       <button class="rail-btn" data-nav="overview" data-icon="grid" data-tip="navOverview"><span data-i18n="nav.overview">Overview</span></button>
       <button class="rail-btn" data-nav="shield" data-icon="shield" data-tip="navShield"><span data-i18n="nav.shield">Shield</span></button>
+      <button class="rail-btn" data-nav="insights" data-icon="bars" data-tip="navInsights"><span data-i18n="nav.insights">Insights</span></button>
       <button class="rail-btn" data-nav="network" data-nav-advanced data-icon="globe" data-tip="navNetwork"><span data-i18n="nav.network">Network</span></button>
       <button class="rail-btn" data-nav="logs" data-nav-advanced data-icon="activity" data-tip="navLogs"><span data-i18n="nav.logs">Logs</span></button>
       <button class="rail-btn" data-nav="tools" data-nav-advanced data-icon="wrench" data-tip="navTools"><span data-i18n="nav.tools">Tools</span></button>
@@ -3111,7 +3542,28 @@
         </section>
       </div>
 
-      <!-- 5. Connection type (advanced) -->
+      <!-- 5. Insights: local-only activity summary (both views) -->
+      <section id="insightsPanel" class="card ins" aria-labelledby="insTitle">
+        <div class="card-head ins-head">
+          <div class="head-left">
+            <h2 id="insTitle" class="label" data-tip="insights" data-i18n="sec.insights">Insights</h2>
+            <span class="ins-local" data-i18n="ins.local">Local to this PC · nothing is uploaded</span>
+          </div>
+          <div class="ins-tools">
+            <div class="seg ins-range" id="insRange" role="group" data-i18n-title="ins.range">
+              <button class="btn btn-sm" data-ins-days="7" aria-pressed="false">7d</button>
+              <button class="btn btn-sm" data-ins-days="14" aria-pressed="false">14d</button>
+              <button class="btn btn-sm" data-ins-days="30" aria-pressed="false">30d</button>
+            </div>
+            <button id="btnInsRefresh" class="btn btn-sm btn-ghost btn-icon" data-icon="rotate" data-tip="insRefresh" data-i18n-title="ins.refresh"></button>
+          </div>
+        </div>
+        <div id="insBody" class="ins-body">
+          <div class="ins-loading" data-i18n="ins.loading">Reading local stats…</div>
+        </div>
+      </section>
+
+      <!-- 6. Connection type (advanced) -->
       <section class="card conn" data-view="advanced">
         <div class="card-head">
           <div class="head-left">
@@ -3291,7 +3743,7 @@
           </div>
         </div>
         <div id="updateBar" class="release-banner update-bar" hidden>
-          <span id="updateBadge" class="release-badge">v3.2.0</span>
+          <span id="updateBadge" class="release-badge">v4.0.0</span>
           <div class="release-copy">
             <div id="updateTitle" class="release-title"></div>
             <div id="updateText" class="release-text"></div>
@@ -3303,10 +3755,10 @@
           </div>
         </div>
         <div class="release-banner">
-          <span class="release-badge">v3.2.0</span>
+          <span class="release-badge">v4.0.0</span>
           <div class="release-copy">
-            <div class="release-title" data-i18n="release.title">HrazCode 3.2.0 is here</div>
-            <div class="release-text" data-i18n="release.text">Automatic signed updates from GitHub and built-in maintenance announcements, with the same quiet protection.</div>
+            <div class="release-title" data-i18n="release.title">HrazCode 4.0.0 is here</div>
+            <div class="release-text" data-i18n="release.text">Insights, a command palette, settings backup &amp; restore and OpenCode Desktop 2.6+ support. Same quiet protection, now easier to see and control.</div>
           </div>
           <button id="btnChangelog" class="btn btn-sm" data-icon="sparkle" data-tip="changelog" data-i18n="release.button">What's new</button>
         </div>
@@ -3417,6 +3869,17 @@
               <button class="btn btn-sm" data-theme-pick="light" data-i18n="theme.light">Light</button>
             </div>
           </div>
+          <div class="ctrl-row backup-row" data-tip="backups">
+            <div class="ctrl-info">
+              <div class="ctrl-title"><span data-i18n="app.backup">Backup &amp; restore</span></div>
+              <div class="ctrl-desc" data-i18n="app.backupDesc">Save your HrazCode preferences to a JSON file, restore them, or reset them to defaults. Chats and projects are never touched.</div>
+            </div>
+            <div class="btn-group backup-actions">
+              <button id="btnBackupExport" class="btn btn-sm" data-icon="download" data-i18n="btn.backupExport">Export</button>
+              <button id="btnBackupRestore" class="btn btn-sm" data-icon="undo" data-i18n="btn.backupRestore">Restore</button>
+              <button id="btnBackupReset" class="btn btn-sm btn-ghost" data-icon="rotate" data-i18n="btn.backupReset">Reset</button>
+            </div>
+          </div>
           <div class="ctrl-row launch-row" data-tip="launchLink">
             <div class="ctrl-info">
               <div class="ctrl-title"><span data-i18n="app.launchLink">OpenCode Desktop link</span></div>
@@ -3486,8 +3949,8 @@
       <div class="changelog-head">
         <div>
           <div class="changelog-kicker" data-i18n="changelog.kicker">Release notes</div>
-          <h3 id="changelogTitle" data-i18n="changelog.title">HrazCode 3.2.0</h3>
-          <p class="changelog-sub" data-i18n="changelog.sub">Automatic signed updates from GitHub and maintenance announcements that show up by themselves.</p>
+          <h3 id="changelogTitle" data-i18n="changelog.title">HrazCode 4.0.0</h3>
+          <p class="changelog-sub" data-i18n="changelog.sub">A big update: Insights, the command palette, settings backup &amp; restore, and OpenCode Desktop 2.6+ support.</p>
         </div>
         <span class="tag ok" data-i18n="changelog.latest">Latest</span>
       </div>
@@ -3495,30 +3958,30 @@
         <section class="changelog-section">
           <h4 data-i18n="changelog.highlights">Highlights</h4>
           <ul>
-            <li data-i18n="changelog.v32h1">Automatic updates from GitHub: HrazCode checks HrazHub/HrazCode in the background, downloads signed updates in a few seconds and offers Update now, or finishes on the next restart.</li>
-            <li data-i18n="changelog.v32h2">Verified before they run: every latest.json must carry a valid Ed25519 signature from HrazCode's release key, and the exe is downloaded only from this repository's releases and checked against its SHA-256.</li>
-            <li data-i18n="changelog.v32h3">Maintenance mode shows itself: when HrazHub/HrazCode publishes a maintenance notice, HrazCode shows the maintenance screen or banner on its own and pauses IP rotation while it lasts, so OpenCode keeps connecting without changing addresses.</li>
-            <li data-i18n="changelog.v32h4">Updates in your hands: new switches for automatic updates and update alerts, plus Check for updates and an update bar, in English and Spanish.</li>
+            <li data-i18n="changelog.v40h1">Insights: a new dashboard, local to this PC, with tokens, cache share, chats, top projects and models, recent chats and HrazCode's protection counts for the last 7, 14 or 30 days.</li>
+            <li data-i18n="changelog.v40h2">Command palette: press Ctrl+K (or Ctrl+/) to jump to any section or run actions like getting a new IP, switching theme or language, exporting settings or refreshing stats, all from the keyboard.</li>
+            <li data-i18n="changelog.v40h3">Backup &amp; restore: export your HrazCode preferences to one JSON file, restore them later or on another PC, or reset them to defaults. Chats, projects and proxies are never included.</li>
+            <li data-i18n="changelog.v40h4">OpenCode Desktop 2.6+ support: HrazCode now finds and opens the new native OpenCode Desktop, keeps opencode:// links on it and uses its newest bundled CLI, so auto-rotate and auto-continue keep working after OpenCode updates. The native app's files are never modified; the wordmark, limit-card hiding and extras stay Electron-only (up to 2.5.x).</li>
           </ul>
         </section>
         <section class="changelog-section">
           <h4 data-i18n="changelog.improvements">Improvements</h4>
           <ul>
-            <li data-i18n="changelog.v32i1">HrazCode 3.1 and older forced updates off in saved settings. 3.2 turns automatic updates and their alerts on once, then respects your switches.</li>
-            <li data-i18n="changelog.v32i2">Leftover openhop updater files and endpoints stay ignored and are cleaned up; the old openhop.cfd notices server is still disabled.</li>
-            <li data-i18n="changelog.v32i3">No ads: ad notices are dropped before display, notice links open in the browser only over HTTPS, and maintenance data is validated before it is shown.</li>
-            <li data-i18n="changelog.v32i4">Version alignment: the app, the exe, the setup wizard and the website all report 3.2.0.</li>
+            <li data-i18n="changelog.v40i1">Insights reads OpenCode's database strictly read-only, caches results for a few seconds and never slows the 3-second status check. Missing or old databases just show an empty state.</li>
+            <li data-i18n="changelog.v40i2">Restoring a backup validates every key and value before anything changes, shows exactly what will change and asks first. Resetting asks for confirmation too.</li>
+            <li data-i18n="changelog.v40i3">The Insights button joins the rail in both Simple and Advanced views, and the top bar has a palette button with the Ctrl+K hint.</li>
           </ul>
         </section>
         <section class="changelog-section">
           <h4 data-i18n="changelog.kept">Kept exactly as before</h4>
           <ul>
-            <li data-i18n="changelog.v32k1">OpenCode Desktop and the background service keep their existing limit handling, auto-rotate and auto-resume, and CLI auto-continue stays as it was in 3.1.0.</li>
-            <li data-i18n="changelog.v32k2">No ads, no ranking, no accounts and no payments.</li>
-            <li data-i18n="changelog.v32k3">The HrazCode mark and the based on the original : Harraz footer stay right where they belong.</li>
+            <li data-i18n="changelog.v40k1">OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates and maintenance work as before (Electron up to 2.5.x and the native 2.6+ app).</li>
+            <li data-i18n="changelog.v40k2">Insights, backups and the palette work fully offline: no accounts, no ads, no ranking, nothing uploaded.</li>
+            <li data-i18n="changelog.v40k3">The HrazCode mark, the Early Access badge and the based on the original : Harraz footer stay right where they belong.</li>
           </ul>
         </section>
         <div class="changelog-history">
+          <div><strong data-i18n="changelog.v32title">3.2.0 — Signed automatic updates</strong><span data-i18n="changelog.v32body">Automatic signed updates from GitHub, a maintenance screen and built-in announcements.</span></div>
           <div><strong data-i18n="changelog.v31title">3.1.0 — Antigravity launch</strong><span data-i18n="changelog.v31body">Launch in Antigravity, reliable CLI launches, auto-continue in CLI windows and version alignment.</span></div>
           <div><strong data-i18n="changelog.v3title">3.0.0 — Control Deck release</strong><span data-i18n="changelog.v3body">Completely new Control Deck interface, colour system, themes and translated navigation; limit handling unchanged.</span></div>
           <div><strong data-i18n="changelog.v2title">2.0.0 — Launch-day release</strong><span data-i18n="changelog.v2body">Genuine OpenCode launching, the What's new panel, launch-link repair and MCP fixes.</span></div>
@@ -3542,6 +4005,25 @@
     </div>
   </div>
 
+  <!-- Command palette (v4): Ctrl+K / Ctrl+/ -->
+  <div id="paletteBg" class="palette-backdrop" aria-hidden="true">
+    <div class="palette" id="paletteBox" role="dialog" aria-modal="true">
+      <div class="palette-input-row">
+        <span class="palette-glyph" data-icon="search"></span>
+        <input id="paletteInput" class="palette-input" type="text" autocomplete="off" spellcheck="false"
+               data-i18n-ph="palette.placeholder" placeholder="Type a command or section…"
+               data-i18n-title="palette.title" title="Command palette" role="combobox" aria-expanded="true" aria-controls="paletteList">
+        <kbd class="palette-kbd">Esc</kbd>
+      </div>
+      <div id="paletteList" class="palette-list" role="listbox" data-i18n-title="palette.title"></div>
+      <div class="palette-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd><span data-i18n="palette.foot.nav">to move</span></span>
+        <span><kbd>Enter</kbd><span data-i18n="palette.foot.enter">to run</span></span>
+        <span><kbd>Esc</kbd><span data-i18n="palette.foot.esc">to close</span></span>
+      </div>
+    </div>
+  </div>
+
 
 <script>
   /* ======================================================================
@@ -3552,7 +4034,7 @@
      ====================================================================== */
   const STRINGS = {
     en: {
-      "app.version": "v3.2.0",
+      "app.version": "v4.0.0",
       "deck.kicker": "HrazCode Control Deck",
       "deck.simple": "Simple view",
       "deck.advanced": "Advanced view",
@@ -3562,6 +4044,7 @@
       "deck.subAdvanced": "Connection type, logs, repair tools and every HrazCode setting, laid out like a proper command deck.",
       "nav.overview": "Overview",
       "nav.shield": "Shield",
+      "nav.insights": "Insights",
       "nav.network": "Network",
       "nav.logs": "Logs",
       "nav.tools": "Tools",
@@ -3666,9 +4149,63 @@
       "act.proxyBusy": "Reconnecting the proxy…",
 
       "sec.protection": "Protection",
+      "sec.insights": "Insights",
       "sec.conn": "Connection type",
       "sec.troubleshoot": "Troubleshoot",
       "sec.setup": "Setup",
+
+      "ins.local": "Local to this PC · nothing is uploaded",
+      "ins.range": "Time range",
+      "ins.refresh": "Refresh Insights",
+      "ins.loading": "Reading local stats…",
+      "ins.error": "Couldn't read the local stats. HrazCode keeps working as usual.",
+      "ins.note": "OpenCode chats on this PC (read-only from its local database) and HrazCode's own protection counters. Nothing leaves your PC.",
+      "ins.ocMissing": "OpenCode's local database wasn't found or has an old layout, so chat stats are empty for now. Protection stats still work.",
+      "ins.tok": "Tokens",
+      "ins.tokSub": "{chats} chats · {projects} projects",
+      "ins.cache": "From cache",
+      "ins.cacheSub": "{n} tokens read from cache",
+      "ins.ips": "New IPs",
+      "ins.ipsSub": "{n} active days · {all} all time",
+      "ins.cont": "Continues sent",
+      "ins.contSub": "{n} limits caught",
+      "ins.activity": "Activity by day",
+      "ins.rangeDays": "{n} days",
+      "ins.peak": "Best day: {day} · {tokens} tokens",
+      "ins.legendTokens": "Tokens",
+      "ins.legendHops": "New IPs",
+      "ins.chartEmpty": "No activity in these days yet.",
+      "ins.dayTip": "{day}: {tokens} tokens · {chats} chats · {hops} new IPs",
+      "ins.guard": "Protection",
+      "ins.guardSub": "HrazCode counters",
+      "ins.guardOff": "HrazCode hasn't recorded any protection activity on this PC yet. It starts counting when auto-rotate catches its first limit.",
+      "ins.modes": "Connection modes",
+      "ins.ev.limit": "Limits caught",
+      "ins.ev.hop": "New IPs",
+      "ins.ev.cont": "Continues",
+      "ins.ev.good": "IPs verified",
+      "ins.ev.spent": "Used up",
+      "ins.ev.rewall": "Limit returned",
+      "ins.ev.untested": "Untested",
+      "ins.ev.pause": "Pauses",
+      "ins.mode.warp": "WARP",
+      "ins.mode.tor": "Tor",
+      "ins.mode.vpn": "VPN",
+      "ins.mode.custom": "Proxy",
+      "ins.activeDays": "Active days: {n} of {days}",
+      "ins.since": "Protecting since {day} · {all} new IPs all time",
+      "ins.allHops": "All-time new IPs: {all}",
+      "ins.projects": "Top projects",
+      "ins.models": "Top models",
+      "ins.byTokens": "by tokens",
+      "ins.rankVal": "{tokens} tokens · {chats} chats",
+      "ins.emptyProjects": "No projects yet in this period.",
+      "ins.emptyModels": "No model data yet in this period.",
+      "ins.recent": "Recent chats",
+      "ins.recentSub": "Latest activity first",
+      "ins.emptyRecent": "No chats in this period yet.",
+      "ins.untitled": "Untitled chat",
+      "ins.lastActive": "last active {when}",
 
       "ctl.keeper": "Background protection",
       "ctl.keeperDesc": "Keeps OpenCode connected, even with this window closed.",
@@ -3762,31 +4299,52 @@
       "theme.auto": "Automatic",
       "theme.dark": "Dark",
       "theme.light": "Light",
-      "release.title": "HrazCode 3.2.0 is here",
-      "release.text": "Automatic signed updates from GitHub and built-in maintenance announcements, with the same quiet protection.",
+      "app.backup": "Backup & restore",
+      "app.backupDesc": "Save your HrazCode preferences to a JSON file, restore them, or reset them to defaults. Chats and projects are never touched.",
+      "btn.backupExport": "Export",
+      "btn.backupRestore": "Restore",
+      "btn.backupReset": "Reset",
+      "btn.backupExportBusy": "Saving…",
+      "btn.backupRestoreBusy": "Reading…",
+      "btn.backupResetBusy": "Resetting…",
+      "backup.confirmRestoreTitle": "Restore these settings?",
+      "backup.confirmRestoreBody": "From {name} ({version}, {when}):\n\n{changes}\n\nOnly HrazCode preferences change. Chats, projects and proxy settings stay as they are.",
+      "backup.confirmRestoreOk": "Restore settings",
+      "backup.ignored": "{n} unknown key(s) in that file are ignored.",
+      "backup.unknownDate": "unknown date",
+      "backup.confirmResetTitle": "Reset settings to defaults?",
+      "backup.confirmResetBody": "Every HrazCode preference goes back to its default: tray, notifications, updates, OpenCode extras, language and theme. Your chats, projects, proxies and used IPs are not touched.",
+      "backup.confirmResetOk": "Reset settings",
+      "backup.on": "On",
+      "backup.off": "Off",
+      "backup.langEn": "English",
+      "backup.langEs": "Spanish",
+      "release.title": "HrazCode 4.0.0 is here",
+      "release.text": "Insights, a command palette, settings backup & restore and OpenCode Desktop 2.6+ support. Same quiet protection, now easier to see and control.",
       "release.button": "What's new",
       "app.launchLink": "OpenCode Desktop link",
       "app.launchLinkDesc": "Launch buttons open the original OpenCode. Repair puts opencode:// links back on it.",
       "btn.repairLaunch": "Repair link",
       "btn.repairBusy": "Repairing…",
       "changelog.kicker": "Release notes",
-      "changelog.title": "HrazCode 3.2.0",
-      "changelog.sub": "Automatic signed updates from GitHub and maintenance announcements that show up by themselves.",
+      "changelog.title": "HrazCode 4.0.0",
+      "changelog.sub": "A big update: Insights, the command palette, settings backup & restore, and OpenCode Desktop 2.6+ support.",
       "changelog.latest": "Latest",
       "changelog.highlights": "Highlights",
       "changelog.improvements": "Improvements",
       "changelog.kept": "Kept exactly as before",
-      "changelog.v32h1": "Automatic updates from GitHub: HrazCode checks HrazHub/HrazCode in the background, downloads signed updates in a few seconds and offers Update now, or finishes on the next restart.",
-      "changelog.v32h2": "Verified before they run: every latest.json must carry a valid Ed25519 signature from HrazCode's release key, and the exe is downloaded only from this repository's releases and checked against its SHA-256.",
-      "changelog.v32h3": "Maintenance mode shows itself: when HrazHub/HrazCode publishes a maintenance notice, HrazCode shows the maintenance screen or banner on its own and pauses IP rotation while it lasts, so OpenCode keeps connecting without changing addresses.",
-      "changelog.v32h4": "Updates in your hands: new switches for automatic updates and update alerts, plus Check for updates and an update bar, in English and Spanish.",
-      "changelog.v32i1": "HrazCode 3.1 and older forced updates off in saved settings. 3.2 turns automatic updates and their alerts on once, then respects your switches.",
-      "changelog.v32i2": "Leftover openhop updater files and endpoints stay ignored and are cleaned up; the old openhop.cfd notices server is still disabled.",
-      "changelog.v32i3": "No ads: ad notices are dropped before display, notice links open in the browser only over HTTPS, and maintenance data is validated before it is shown.",
-      "changelog.v32i4": "Version alignment: the app, the exe, the setup wizard and the website all report 3.2.0.",
-      "changelog.v32k1": "OpenCode Desktop and the background service keep their existing limit handling, auto-rotate and auto-resume, and CLI auto-continue stays as it was in 3.1.0.",
-      "changelog.v32k2": "No ads, no ranking, no accounts and no payments.",
-      "changelog.v32k3": "The HrazCode mark and the based on the original : Harraz footer stay right where they belong.",
+      "changelog.v40h1": "Insights: a new dashboard, local to this PC, with tokens, cache share, chats, top projects and models, recent chats and HrazCode's protection counts for the last 7, 14 or 30 days.",
+      "changelog.v40h2": "Command palette: press Ctrl+K (or Ctrl+/) to jump to any section or run actions like getting a new IP, switching theme or language, exporting settings or refreshing stats, all from the keyboard.",
+      "changelog.v40h3": "Backup & restore: export your HrazCode preferences to one JSON file, restore them later or on another PC, or reset them to defaults. Chats, projects and proxies are never included.",
+      "changelog.v40h4": "OpenCode Desktop 2.6+ support: HrazCode now finds and opens the new native OpenCode Desktop, keeps opencode:// links on it and uses its newest bundled CLI, so auto-rotate and auto-continue keep working after OpenCode updates. The native app's files are never modified; the wordmark, limit-card hiding and extras stay Electron-only (up to 2.5.x).",
+      "changelog.v40i1": "Insights reads OpenCode's database strictly read-only, caches results for a few seconds and never slows the 3-second status check. Missing or old databases just show an empty state.",
+      "changelog.v40i2": "Restoring a backup validates every key and value before anything changes, shows exactly what will change and asks first. Resetting asks for confirmation too.",
+      "changelog.v40i3": "The Insights button joins the rail in both Simple and Advanced views, and the top bar has a palette button with the Ctrl+K hint.",
+      "changelog.v40k1": "OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates and maintenance work as before (Electron up to 2.5.x and the native 2.6+ app).",
+      "changelog.v40k2": "Insights, backups and the palette work fully offline: no accounts, no ads, no ranking, nothing uploaded.",
+      "changelog.v40k3": "The HrazCode mark, the Early Access badge and the based on the original : Harraz footer stay right where they belong.",
+      "changelog.v32title": "3.2.0 — Signed automatic updates",
+      "changelog.v32body": "Automatic signed updates from GitHub, a maintenance screen and built-in announcements.",
       "changelog.v31title": "3.1.0 — Antigravity launch",
       "changelog.v31body": "Launch in Antigravity, reliable CLI launches, auto-continue in CLI windows and version alignment.",
       "changelog.v3title": "3.0.0 — Control Deck release",
@@ -4096,7 +4654,7 @@
       "tip.factHops": ["New IPs that worked", "How many new IPs HrazCode got you that really worked. Addresses that were already used up (HrazCode tests each one first) don't count."],
       "tip.factWork": ["Your work is safe", "Projects and chats found in OpenCode. Getting a new IP never touches them.", "Read from opencode.db."],
       "tip.tokens": ["Token usage", "Tokens are the small pieces of text a model reads and writes; every chat uses thousands of them. This is simply how much OpenCode has handled on this PC so far.", "Read from opencode.db (session_v2), read-only. Total = input + output + cache reads + cache writes, all sessions (helper sessions included)."],
-      "tip.launchDesktop": ["Launch OpenCode Desktop", "Opens the OpenCode app, already protected. Your projects and chats load as usual.", "OpenCode.exe wired to the local proxy 127.0.0.1:41987."],
+      "tip.launchDesktop": ["Launch OpenCode Desktop", "Opens the OpenCode app, already protected. Your projects and chats load as usual.", "OpenCode Desktop wired to the local proxy 127.0.0.1:41987."],
       "tip.launchCli": ["Launch OpenCode CLI", "Opens a new terminal window with OpenCode in it, already protected.", "Zen Lane: its own proxy per launch and a random Cloudflare edge."],
       "tip.launchAntigravity": ["Launch OpenCode CLI in Antigravity", "Asks for a folder, then opens it in Antigravity IDE with OpenCode already running in its integrated terminal, protected by HrazCode.", "Each click writes a fresh .code-workspace file in %LOCALAPPDATA%\\HrazCode\\antigravity that opens the chosen folder and runs the same Zen Lane 'opencode' command as Launch OpenCode CLI through a folder-open task. Opening a fresh workspace makes repeated clicks open a new Antigravity window. Limit handling works as before, and auto-continue sends the continue to this terminal window's own live server."],
       "tip.hop": ["Get a new IP", "Gives OpenCode a brand-new IP in about 12 seconds, so the free limit starts again. Your chats are kept.", "Zen Hop: pauses the keeper, deletes the WARP registration, registers a new device key and reconnects (new IPv6 /64 and Cloudflare edge)."],
@@ -4170,14 +4728,66 @@
       "tip.uninstall": ["Uninstall", "Removes HrazCode's background protection and settings and puts OpenCode back to normal. Your projects and chats are not touched.", "Stops the service, removes startup tasks and the firewall rule, restores OpenCode Desktop, cleans PATH, disconnects WARP and deletes %LOCALAPPDATA%\\HrazCode."],
       "tip.language": ["Language", "HrazCode's language. Automatic uses Spanish when Windows is in Spanish, English otherwise. It switches right away; the tray menu and popups pick it up the next time they open."],
       "tip.theme": ["Theme", "Switches HrazCode between the dark and light looks, or follows Windows. Your choice is saved on this PC."],
-      "tip.changelog": ["What's new", "Opens the HrazCode 3.2.0 release notes. They are stored in the app and never downloaded."],
+      "tip.changelog": ["What's new", "Opens the HrazCode 4.0.0 release notes. They are stored in the app and never downloaded."],
       "tip.navOverview": ["Overview", "Jump to the top: status, main actions and protection at a glance."],
       "tip.navShield": ["Shield", "Background protection, auto-rotate and the switches that keep OpenCode on a working IP."],
+      "tip.navInsights": ["Insights", "Jump to Insights: a local-only summary of tokens, chats, projects, models and HrazCode's protection."],
       "tip.navNetwork": ["Network", "Jump to Connection type: WARP, Tor, your own proxy, Unblock WARP or your VPN."],
       "tip.navLogs": ["Logs", "Jump to the activity log: errors, auto-rotate history, protection events and used IPs."],
       "tip.navTools": ["Tools", "Jump to Troubleshoot and Setup: repair WARP, fix port conflicts, reinstall and copy diagnostics."],
-      "tip.navSettings": ["Settings", "Jump to HrazCode app settings: tray, notifications, language, theme and the Desktop link."],
-      "tip.launchLink": ["OpenCode Desktop link", "HrazCode launches the genuine OpenCode.exe and keeps opencode:// links pointed at it. Repairing does not touch your chats."]
+      "tip.navSettings": ["Settings", "Jump to HrazCode app settings: tray, notifications, language, theme, backup & restore and the Desktop link."],
+      "tip.insights": ["Insights", "A local summary of your last 7, 14 or 30 days: tokens, cache hits, chats, top projects and models, recent chats and HrazCode's protection counters. Everything is read on this PC and nothing is uploaded."],
+      "tip.insRefresh": ["Refresh Insights", "Reads the local stats again right now instead of waiting for the next automatic refresh."],
+      "tip.palette": ["Command palette", "Press Ctrl+K or Ctrl+/ anywhere to jump to a section or run an action without using the mouse. Esc closes it."],
+      "tip.backups": ["Backup & restore", "Exports only your HrazCode preferences (tray, notifications, updates, OpenCode extras, language and theme) to a small JSON file. Restoring shows every change and asks first. Chats, projects and proxies are never included."],
+      "tip.launchLink": ["OpenCode Desktop link", "HrazCode launches the genuine OpenCode Desktop and keeps opencode:// links pointed at it. Repairing does not touch your chats."],
+
+      /* Command palette (v4) */
+      "palette.open": "Open command palette (Ctrl+K)",
+      "palette.title": "Command palette",
+      "palette.placeholder": "Type a command or section…",
+      "palette.empty": "No matching commands.",
+      "palette.foot.nav": "to move",
+      "palette.foot.enter": "to run",
+      "palette.foot.esc": "to close",
+      "palette.group.navigate": "Go to",
+      "palette.group.actions": "Actions",
+      "palette.group.settings": "Preferences",
+      "pal.current": "Current",
+      "pal.navInsightsSub": "Local stats: tokens, projects and protection",
+      "pal.hop": "Get a new IP",
+      "pal.hopSub": "Rotate WARP and continue chats at the limit",
+      "pal.refresh": "Refresh status",
+      "pal.refreshSub": "Re-check the connection, logs and IP right now",
+      "pal.insRefresh": "Refresh Insights",
+      "pal.insRefreshSub": "Re-read your local stats now",
+      "pal.checkUpdateSub": "Ask GitHub (HrazHub/HrazCode) for a signed update",
+      "pal.changelog": "What's new",
+      "pal.changelogSub": "Open the HrazCode 4.0.0 release notes",
+      "pal.openLogs": "Open logs folder",
+      "pal.openLogsSub": "Show HrazCode's logs in Explorer",
+      "pal.openData": "Open data folder",
+      "pal.openDataSub": "Show HrazCode's settings and logs folder",
+      "pal.diag": "Copy diagnostics",
+      "pal.diagSub": "Copy a technical snapshot for support",
+      "pal.repairLink": "Repair OpenCode Desktop link",
+      "pal.repairLinkSub": "Point opencode:// links back at the original OpenCode",
+      "pal.themeDark": "Switch to the dark look",
+      "pal.themeLight": "Switch to the light look",
+      "pal.themeAuto": "Follow Windows light or dark mode",
+      "pal.langAutoSub": "Follow Windows language",
+      "pal.langEnSub": "Switch HrazCode to English",
+      "pal.langEsSub": "Change HrazCode to Spanish",
+      "pal.viewSimple": "Switch to Simple view",
+      "pal.viewSimpleSub": "Just the essentials: status, IP and main actions",
+      "pal.viewAdvanced": "Switch to Advanced view",
+      "pal.viewAdvancedSub": "Connection type, logs, repair tools and every setting",
+      "pal.backupExport": "Export settings backup",
+      "pal.backupExportSub": "Save your HrazCode preferences to a JSON file",
+      "pal.backupRestore": "Restore settings backup",
+      "pal.backupRestoreSub": "Load preferences from a HrazCode backup file",
+      "pal.backupReset": "Reset settings to defaults",
+      "pal.backupResetSub": "Put every HrazCode preference back to its default"
     },
 
     /* Spanish (Spain, "tú"). Same keys as above; a missing key falls back to English. */
@@ -4193,10 +4803,12 @@
       "deck.subAdvanced": "Tipo de conexión, registros, herramientas de reparación y todos los ajustes de HrazCode, ordenados como un verdadero panel de mando.",
       "nav.overview": "Resumen",
       "nav.shield": "Escudo",
+      "nav.insights": "Estadísticas",
       "nav.network": "Red",
       "nav.logs": "Registros",
       "nav.tools": "Herramientas",
       "nav.settings": "Ajustes",
+      "app.version": "v4.0.0",
       "refresh": "Recargar ahora",
       "win.min": "Minimizar", "win.max": "Maximizar", "win.restore": "Restaurar", "win.close": "Cerrar",
 
@@ -4295,9 +4907,63 @@
       "act.proxyBusy": "Reconectando el proxy…",
 
       "sec.protection": "Protección",
+      "sec.insights": "Estadísticas",
       "sec.conn": "Tipo de conexión",
       "sec.troubleshoot": "Solucionar problemas",
       "sec.setup": "Instalación",
+
+      "ins.local": "Solo en este PC · no se sube nada",
+      "ins.range": "Periodo",
+      "ins.refresh": "Actualizar estadísticas",
+      "ins.loading": "Leyendo estadísticas locales…",
+      "ins.error": "No se pudieron leer las estadísticas locales. HrazCode sigue funcionando como siempre.",
+      "ins.note": "Chats de OpenCode en este PC (solo lectura de su base de datos local) y los contadores de protección de HrazCode. Nada sale de tu PC.",
+      "ins.ocMissing": "No se encontró la base de datos local de OpenCode o tiene un formato antiguo, así que las estadísticas de chats están vacías por ahora. Las de protección siguen funcionando.",
+      "ins.tok": "Tokens",
+      "ins.tokSub": "{chats} chats · {projects} proyectos",
+      "ins.cache": "Desde caché",
+      "ins.cacheSub": "{n} tokens leídos de caché",
+      "ins.ips": "IPs nuevas",
+      "ins.ipsSub": "{n} días activos · {all} en total",
+      "ins.cont": "Continuaciones",
+      "ins.contSub": "{n} límites detectados",
+      "ins.activity": "Actividad por día",
+      "ins.rangeDays": "{n} días",
+      "ins.peak": "Mejor día: {day} · {tokens} tokens",
+      "ins.legendTokens": "Tokens",
+      "ins.legendHops": "IPs nuevas",
+      "ins.chartEmpty": "Aún no hay actividad en estos días.",
+      "ins.dayTip": "{day}: {tokens} tokens · {chats} chats · {hops} IPs nuevas",
+      "ins.guard": "Protección",
+      "ins.guardSub": "Contadores de HrazCode",
+      "ins.guardOff": "HrazCode aún no ha registrado actividad de protección en este PC. Empieza a contar cuando el giro automático detecta su primer límite.",
+      "ins.modes": "Modos de conexión",
+      "ins.ev.limit": "Límites detectados",
+      "ins.ev.hop": "IPs nuevas",
+      "ins.ev.cont": "Continuaciones",
+      "ins.ev.good": "IPs verificadas",
+      "ins.ev.spent": "Gastadas",
+      "ins.ev.rewall": "Límite de vuelta",
+      "ins.ev.untested": "Sin probar",
+      "ins.ev.pause": "Pausas",
+      "ins.mode.warp": "WARP",
+      "ins.mode.tor": "Tor",
+      "ins.mode.vpn": "VPN",
+      "ins.mode.custom": "Proxy",
+      "ins.activeDays": "Días activos: {n} de {days}",
+      "ins.since": "Protegiendo desde {day} · {all} IPs nuevas en total",
+      "ins.allHops": "IPs nuevas en total: {all}",
+      "ins.projects": "Proyectos principales",
+      "ins.models": "Modelos principales",
+      "ins.byTokens": "por tokens",
+      "ins.rankVal": "{tokens} tokens · {chats} chats",
+      "ins.emptyProjects": "Aún no hay proyectos en este periodo.",
+      "ins.emptyModels": "Aún no hay datos de modelos en este periodo.",
+      "ins.recent": "Chats recientes",
+      "ins.recentSub": "Actividad más reciente primero",
+      "ins.emptyRecent": "Aún no hay chats en este periodo.",
+      "ins.untitled": "Chat sin título",
+      "ins.lastActive": "última actividad {when}",
 
       "ctl.keeper": "Protección en segundo plano",
       "ctl.keeperDesc": "Mantiene OpenCode conectado, incluso con esta ventana cerrada.",
@@ -4391,31 +5057,52 @@
       "theme.auto": "Automático",
       "theme.dark": "Oscuro",
       "theme.light": "Claro",
-      "release.title": "HrazCode 3.2.0 ya está aquí",
-      "release.text": "Actualizaciones automáticas firmadas desde GitHub y avisos de mantenimiento integrados, con la misma protección silenciosa.",
+      "app.backup": "Copia y restauración",
+      "app.backupDesc": "Guarda tus preferencias de HrazCode en un archivo JSON, restáuralas o restablécelas. Tus chats y proyectos no se tocan.",
+      "btn.backupExport": "Exportar",
+      "btn.backupRestore": "Restaurar",
+      "btn.backupReset": "Restablecer",
+      "btn.backupExportBusy": "Guardando…",
+      "btn.backupRestoreBusy": "Leyendo…",
+      "btn.backupResetBusy": "Restableciendo…",
+      "backup.confirmRestoreTitle": "¿Restaurar estos ajustes?",
+      "backup.confirmRestoreBody": "De {name} ({version}, {when}):\n\n{changes}\n\nSolo cambian las preferencias de HrazCode. Los chats, los proyectos y la configuración del proxy se quedan igual.",
+      "backup.confirmRestoreOk": "Restaurar ajustes",
+      "backup.ignored": "Se ignoran {n} clave(s) desconocida(s) de ese archivo.",
+      "backup.unknownDate": "fecha desconocida",
+      "backup.confirmResetTitle": "¿Restablecer los ajustes?",
+      "backup.confirmResetBody": "Todas las preferencias de HrazCode vuelven a su valor por defecto: bandeja, avisos, actualizaciones, extras de OpenCode, idioma y tema. Tus chats, proyectos, proxies e IPs usadas no se tocan.",
+      "backup.confirmResetOk": "Restablecer ajustes",
+      "backup.on": "Activado",
+      "backup.off": "Desactivado",
+      "backup.langEn": "Inglés",
+      "backup.langEs": "Español",
+      "release.title": "HrazCode 4.0.0 ya está aquí",
+      "release.text": "Estadísticas, una paleta de comandos, copia y restauración de ajustes y soporte para OpenCode Desktop 2.6+. La misma protección silenciosa, ahora más fácil de ver y controlar.",
       "release.button": "Novedades",
       "app.launchLink": "Enlace a OpenCode Desktop",
       "app.launchLinkDesc": "Los botones de inicio abren el OpenCode original. Reparar vuelve a apuntar los enlaces opencode:// a él.",
       "btn.repairLaunch": "Reparar enlace",
       "btn.repairBusy": "Reparando…",
       "changelog.kicker": "Notas de la versión",
-      "changelog.title": "HrazCode 3.2.0",
-      "changelog.sub": "Actualizaciones automáticas firmadas desde GitHub y avisos de mantenimiento que aparecen solos.",
+      "changelog.title": "HrazCode 4.0.0",
+      "changelog.sub": "Una actualización enorme: Estadísticas, la paleta de comandos, copia y restauración de ajustes y soporte para OpenCode Desktop 2.6+.",
       "changelog.latest": "Actual",
       "changelog.highlights": "Novedades",
       "changelog.improvements": "Mejoras",
       "changelog.kept": "Igual que antes",
-      "changelog.v32h1": "Actualizaciones automáticas desde GitHub: HrazCode consulta HrazHub/HrazCode en segundo plano, descarga las actualizaciones firmadas en unos segundos y ofrece Actualizar ahora, o termina al siguiente reinicio.",
-      "changelog.v32h2": "Verificadas antes de ejecutarse: cada latest.json debe llevar una firma Ed25519 válida de la clave de publicación de HrazCode, y el exe solo se descarga de las versiones de este repositorio y se comprueba con su SHA-256.",
-      "changelog.v32h3": "El mantenimiento se muestra solo: cuando HrazHub/HrazCode publica un aviso de mantenimiento, HrazCode muestra la pantalla o el cartel de mantenimiento por su cuenta y pausa el cambio de IP mientras dura, así OpenCode sigue conectando sin cambiar de dirección.",
-      "changelog.v32h4": "Actualizaciones bajo tu control: nuevos interruptores de actualizaciones automáticas y avisos de actualización, además de Buscar actualizaciones y una barra de actualización, en inglés y español.",
-      "changelog.v32i1": "HrazCode 3.1 y anteriores forzaban las actualizaciones desactivadas en los ajustes guardados. La 3.2 activa una vez las actualizaciones automáticas y sus avisos, y después respeta tus interruptores.",
-      "changelog.v32i2": "Los archivos y servidores sobrantes del actualizador de openhop siguen ignorados y se limpian; el antiguo servidor de avisos openhop.cfd sigue desactivado.",
-      "changelog.v32i3": "Sin anuncios: los avisos publicitarios se descartan antes de mostrarse, los enlaces de los avisos solo se abren en el navegador por HTTPS y los datos de mantenimiento se validan antes de mostrarse.",
-      "changelog.v32i4": "Versiones alineadas: la app, el exe, el instalador y la web indican 3.2.0.",
-      "changelog.v32k1": "OpenCode Desktop y el servicio en segundo plano conservan su manejo del límite, giro automático y reanudación automática, y el continuar automático de CLI sigue como en 3.1.0.",
-      "changelog.v32k2": "Sin anuncios, sin ranking, sin cuentas y sin pagos.",
-      "changelog.v32k3": "La marca HrazCode y el pie based on the original : Harraz se quedan donde deben.",
+      "changelog.v40h1": "Estadísticas: un panel nuevo, solo en este PC, con tokens, uso de caché, chats, mejores proyectos y modelos, chats recientes y los contadores de protección de HrazCode de los últimos 7, 14 o 30 días.",
+      "changelog.v40h2": "Paleta de comandos: pulsa Ctrl+K (o Ctrl+/) para ir a cualquier sección o ejecutar acciones como conseguir una IP nueva, cambiar de tema o idioma, exportar ajustes o recargar estadísticas, todo desde el teclado.",
+      "changelog.v40h3": "Copia y restauración: exporta tus preferencias de HrazCode a un archivo JSON, restáuralas más tarde o en otro PC, o restablécelas de fábrica. Tus chats, proyectos y proxies nunca se incluyen.",
+      "changelog.v40h4": "Soporte para OpenCode Desktop 2.6+: HrazCode ya encuentra y abre el nuevo OpenCode Desktop nativo, mantiene en él los enlaces opencode:// y usa su CLI más reciente, así que el giro automático y el continuar automático siguen funcionando tras actualizar OpenCode. Los archivos de la app nativa nunca se modifican; la marca, ocultar el aviso de límite y los extras siguen siendo solo para Electron (hasta 2.5.x).",
+      "changelog.v40i1": "Estadísticas lee la base de datos de OpenCode en modo estrictamente de solo lectura, guarda los resultados en caché unos segundos y nunca frena la comprobación de estado de 3 segundos. Si la base de datos falta o es antigua, solo muestra un estado vacío.",
+      "changelog.v40i2": "Al restaurar una copia se valida cada clave y valor antes de cambiar nada, se muestra exactamente qué va a cambiar y se pide confirmación. Restablecer también pide confirmación.",
+      "changelog.v40i3": "El botón de Estadísticas se suma a la barra lateral tanto en la vista Simple como en la Avanzada, y la barra superior tiene un botón de paleta con el atajo Ctrl+K.",
+      "changelog.v40k1": "El manejo del límite en OpenCode Desktop y CLI, el giro automático, el continuar automático, las actualizaciones y el mantenimiento funcionan como antes (Electron hasta 2.5.x y la app nativa 2.6+).",
+      "changelog.v40k2": "Estadísticas, las copias y la paleta funcionan sin conexión: sin cuentas, sin anuncios, sin ranking y sin subir nada.",
+      "changelog.v40k3": "La marca HrazCode, la insignia Early Access y el pie based on the original : Harraz se quedan donde deben.",
+      "changelog.v32title": "3.2.0 — Actualizaciones automáticas firmadas",
+      "changelog.v32body": "Actualizaciones automáticas firmadas desde GitHub, pantalla de mantenimiento y avisos integrados.",
       "changelog.v31title": "3.1.0 — Lanzamiento con Antigravity",
       "changelog.v31body": "Abrir en Antigravity, lanzamientos de CLI fiables, continuar automático en ventanas CLI y versiones alineadas.",
       "changelog.v3title": "3.0.0 — Versión Control Deck",
@@ -4723,7 +5410,7 @@
       "tip.factHops": ["IPs que funcionaron", "Cuántas IPs nuevas te ha conseguido HrazCode que funcionaron de verdad. Las direcciones que ya estaban gastadas (HrazCode prueba cada una antes) no cuentan."],
       "tip.factWork": ["Tu trabajo está a salvo", "Proyectos y chats encontrados en OpenCode. Conseguir una IP nueva nunca los toca.", "Leído de opencode.db."],
       "tip.tokens": ["Uso de tokens", "Los tokens son los trocitos de texto que un modelo lee y escribe; cada chat usa miles. Esto es simplemente cuánto ha manejado OpenCode en este PC hasta ahora.", "Leído de opencode.db (session_v2), solo lectura. Total = entrada + salida + lecturas de caché + escrituras de caché, todas las sesiones (incluidas las de ayuda)."],
-      "tip.launchDesktop": ["Abrir OpenCode Desktop", "Abre la app de OpenCode, ya protegida. Tus proyectos y chats se cargan como siempre.", "OpenCode.exe conectado al proxy local 127.0.0.1:41987."],
+      "tip.launchDesktop": ["Abrir OpenCode Desktop", "Abre la app de OpenCode, ya protegida. Tus proyectos y chats se cargan como siempre.", "OpenCode Desktop conectado al proxy local 127.0.0.1:41987."],
       "tip.launchCli": ["Abrir OpenCode CLI", "Abre una ventana de terminal nueva con OpenCode dentro, ya protegido.", "Zen Lane: su propio proxy en cada arranque y un edge de Cloudflare al azar."],
       "tip.launchAntigravity": ["Abrir OpenCode CLI en Antigravity", "Pide una carpeta y la abre en Antigravity IDE con OpenCode ya funcionando en su terminal integrada, protegido por HrazCode.", "Cada clic crea un archivo .code-workspace nuevo en %LOCALAPPDATA%\\HrazCode\\antigravity que abre la carpeta elegida y ejecuta el mismo comando 'opencode' de Zen Lane que Abrir OpenCode CLI mediante una tarea al abrir la carpeta. Al abrir un espacio de trabajo nuevo, cada clic abre otra ventana de Antigravity. El manejo del límite funciona igual que antes y el continuar automático envía el continue al servidor propio de esta ventana de terminal."],
       "tip.hop": ["Conseguir una IP nueva", "Le da a OpenCode una IP totalmente nueva en unos 12 segundos, así el límite gratis empieza de cero. Tus chats se conservan.", "Zen Hop: pausa el keeper, borra el registro de WARP, registra una clave de dispositivo nueva y reconecta (nuevo IPv6 /64 y edge de Cloudflare)."],
@@ -4797,14 +5484,66 @@
       "tip.uninstall": ["Desinstalar", "Quita la protección en segundo plano y los ajustes de HrazCode y deja OpenCode como estaba. Tus proyectos y chats no se tocan.", "Para el servicio, quita las tareas de inicio y la regla del firewall, restaura OpenCode Desktop, limpia el PATH, desconecta WARP y borra %LOCALAPPDATA%\\HrazCode."],
       "tip.language": ["Idioma", "El idioma de HrazCode. Automático usa español si Windows está en español y si no, inglés. Cambia al momento; el menú de la bandeja y los avisos lo cogen la próxima vez que se abren."],
       "tip.theme": ["Tema", "Cambia HrazCode entre el aspecto oscuro y el claro, o sigue a Windows. Tu elección se guarda en este PC."],
-      "tip.changelog": ["Novedades", "Abre las notas de la versión 3.2.0 de HrazCode. Están guardadas en la app y nunca se descargan."],
+      "tip.changelog": ["Novedades", "Abre las notas de la versión 4.0.0 de HrazCode. Están guardadas en la app y nunca se descargan."],
       "tip.navOverview": ["Resumen", "Ve arriba del todo: estado, acciones principales y protección de un vistazo."],
       "tip.navShield": ["Escudo", "Protección en segundo plano, giro automático y los interruptores que mantienen OpenCode en una IP que funciona."],
+      "tip.navInsights": ["Estadísticas", "Ve a Estadísticas: un resumen solo local de tokens, chats, proyectos, modelos y la protección de HrazCode."],
       "tip.navNetwork": ["Red", "Ve a Tipo de conexión: WARP, Tor, tu propio proxy, Desbloquear WARP o tu VPN."],
       "tip.navLogs": ["Registros", "Ve al registro de actividad: errores, historial de cambios, eventos de protección e IPs usadas."],
       "tip.navTools": ["Herramientas", "Ve a Solucionar problemas e Instalación: repara WARP, corrige conflictos de puertos, reinstala y copia el diagnóstico."],
-      "tip.navSettings": ["Ajustes", "Ve a los ajustes de la app HrazCode: bandeja, avisos, idioma, tema y el enlace a Desktop."],
-      "tip.launchLink": ["Enlace a OpenCode Desktop", "HrazCode abre el OpenCode.exe original y mantiene los enlaces opencode:// apuntando a él. Repararlo no toca tus chats."]
+      "tip.navSettings": ["Ajustes", "Ve a los ajustes de la app HrazCode: bandeja, avisos, idioma, tema, copia y restauración y el enlace a Desktop."],
+      "tip.insights": ["Estadísticas", "Un resumen local de tus últimos 7, 14 o 30 días: tokens, aciertos de caché, chats, mejores proyectos y modelos, chats recientes y los contadores de protección de HrazCode. Todo se lee en este PC y no se sube nada."],
+      "tip.insRefresh": ["Actualizar estadísticas", "Vuelve a leer las estadísticas locales ahora mismo en vez de esperar a la próxima actualización automática."],
+      "tip.palette": ["Paleta de comandos", "Pulsa Ctrl+K o Ctrl+/ en cualquier momento para ir a una sección o ejecutar una acción sin usar el ratón. Esc la cierra."],
+      "tip.backups": ["Copia y restauración", "Exporta solo tus preferencias de HrazCode (bandeja, avisos, actualizaciones, extras de OpenCode, idioma y tema) a un archivo JSON pequeño. Al restaurar se muestra cada cambio y se pide confirmación. Tus chats, proyectos y proxies nunca se incluyen."],
+      "tip.launchLink": ["Enlace a OpenCode Desktop", "HrazCode abre el OpenCode Desktop original y mantiene los enlaces opencode:// apuntando a él. Repararlo no toca tus chats."],
+
+      /* Paleta de comandos (v4) */
+      "palette.open": "Abrir paleta de comandos (Ctrl+K)",
+      "palette.title": "Paleta de comandos",
+      "palette.placeholder": "Escribe un comando o sección…",
+      "palette.empty": "No hay comandos que coincidan.",
+      "palette.foot.nav": "para moverte",
+      "palette.foot.enter": "para ejecutar",
+      "palette.foot.esc": "para cerrar",
+      "palette.group.navigate": "Ir a",
+      "palette.group.actions": "Acciones",
+      "palette.group.settings": "Preferencias",
+      "pal.current": "Actual",
+      "pal.navInsightsSub": "Estadísticas locales: tokens, proyectos y protección",
+      "pal.hop": "Conseguir una IP nueva",
+      "pal.hopSub": "Cambia WARP y continúa los chats al llegar al límite",
+      "pal.refresh": "Recargar estado",
+      "pal.refreshSub": "Vuelve a comprobar la conexión, los registros y la IP ahora",
+      "pal.insRefresh": "Actualizar estadísticas",
+      "pal.insRefreshSub": "Vuelve a leer tus estadísticas locales ahora",
+      "pal.checkUpdateSub": "Pregunta a GitHub (HrazHub/HrazCode) por una actualización firmada",
+      "pal.changelog": "Novedades",
+      "pal.changelogSub": "Abre las notas de la versión 4.0.0 de HrazCode",
+      "pal.openLogs": "Abrir carpeta de registros",
+      "pal.openLogsSub": "Muestra los registros de HrazCode en el Explorador",
+      "pal.openData": "Abrir carpeta de datos",
+      "pal.openDataSub": "Muestra la carpeta de ajustes y registros de HrazCode",
+      "pal.diag": "Copiar diagnóstico",
+      "pal.diagSub": "Copia una foto técnica para soporte",
+      "pal.repairLink": "Reparar enlace a OpenCode Desktop",
+      "pal.repairLinkSub": "Vuelve a apuntar los enlaces opencode:// al OpenCode original",
+      "pal.themeDark": "Cambia al aspecto oscuro",
+      "pal.themeLight": "Cambia al aspecto claro",
+      "pal.themeAuto": "Sigue el modo claro u oscuro de Windows",
+      "pal.langAutoSub": "Sigue el idioma de Windows",
+      "pal.langEnSub": "Cambia HrazCode a inglés",
+      "pal.langEsSub": "Cambia HrazCode a español",
+      "pal.viewSimple": "Cambiar a vista simple",
+      "pal.viewSimpleSub": "Solo lo esencial: estado, IP y acciones principales",
+      "pal.viewAdvanced": "Cambiar a vista avanzada",
+      "pal.viewAdvancedSub": "Tipo de conexión, registros, herramientas de reparación y todos los ajustes",
+      "pal.backupExport": "Exportar copia de ajustes",
+      "pal.backupExportSub": "Guarda tus preferencias de HrazCode en un archivo JSON",
+      "pal.backupRestore": "Restaurar copia de ajustes",
+      "pal.backupRestoreSub": "Carga las preferencias de un archivo de copia de HrazCode",
+      "pal.backupReset": "Restablecer ajustes",
+      "pal.backupResetSub": "Devuelve todas las preferencias de HrazCode a su valor por defecto"
     }
   };
 
@@ -4853,6 +5592,7 @@
   // VPN apps found on this PC ("Your VPN" tab). Filled by detect_vpns: real icons come from each app's .exe.
   const vpnScan = { done: false, busy: false, vpns: [], known: [], adapters: [], newExe: "", sig: "" };
   let busyIds = new Set();
+  let palOpen = false;   // command palette (v4): kept up here so the Escape handler can see it
 
   const $ = (id) => document.getElementById(id);
   const api = () => (window.pywebview && window.pywebview.api) || null;
@@ -5826,7 +6566,8 @@
   }
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if ($("changelogBg").classList.contains("show")) closeChangelog();
+    if (palOpen) closePalette();
+    else if ($("changelogBg").classList.contains("show")) closeChangelog();
     else if ($("modalBg").classList.contains("show")) closeModal();
   });
 
@@ -5951,13 +6692,15 @@
       b.setAttribute("aria-pressed", String(on));
     });
   }
+  function setThemeChoice(pick, save = true) {
+    if (!["auto", "dark", "light"].includes(pick)) return;
+    window.__hrazTheme = pick;
+    applyTheme(pick);
+    if (!save) return;
+    try { if (api() && api().set_app_setting) api().set_app_setting("theme", pick); } catch (e) { /* not ready */ }
+  }
   themeButtons.forEach((b) => {
-    b.onclick = () => {
-      const pick = b.dataset.themePick;
-      window.__hrazTheme = pick;
-      applyTheme(pick);
-      try { if (api() && api().set_app_setting) api().set_app_setting("theme", pick); } catch (e) { /* not ready */ }
-    };
+    b.onclick = () => setThemeChoice(b.dataset.themePick);
   });
   applyTheme(themePick());
   try {
@@ -6577,21 +7320,24 @@
     if (state) renderState(state);
     if (lastTokenStats) renderTokenStats(lastTokenStats);
     renderUpdateState();
+    renderInsights();
+    if (palOpen) renderPalette();
     loadUpdateState();
     refresh(false);
     loadAppSettings();
     loadNotices();
   }
+  async function setLanguageChoice(pick) {
+    if (!["auto", "en", "es"].includes(pick) || !api() || pick === LANG_PICK) return;
+    const prev = LANG_PICK;
+    LANG_PICK = pick;
+    renderLangPick();
+    const res = await runAction(null, () => api().set_app_setting("language", pick));
+    if (res && res.ok && res.ui_lang) setLang(res.ui_lang);
+    else { LANG_PICK = prev; renderLangPick(); }
+  }
   document.querySelectorAll("[data-lang]").forEach((b) => {
-    b.onclick = async () => {
-      if (!api() || b.dataset.lang === LANG_PICK) return;
-      const prev = LANG_PICK;
-      LANG_PICK = b.dataset.lang;
-      renderLangPick();
-      const res = await runAction(null, () => api().set_app_setting("language", b.dataset.lang));
-      if (res && res.ok && res.ui_lang) setLang(res.ui_lang);
-      else { LANG_PICK = prev; renderLangPick(); }
-    };
+    b.onclick = () => setLanguageChoice(b.dataset.lang);
   });
   for (const [id, key] of Object.entries(APP_SWITCHES)) {
     $(id).onchange = (e) =>
@@ -6830,16 +7576,556 @@
     else go();
   };
 
+  /* ======================================================================
+     V4: Insights (local-only), settings backup & restore, command palette
+     ====================================================================== */
+
+  /* ---------- Insights ---------- */
+  let insDays = 14;
+  let insData = null;
+  let insSeq = 0;
+
+  function insLocale() { return LANG === "es" ? "es-ES" : "en-US"; }
+  function insPct(share) {
+    const pct = Math.round((Number(share) || 0) * 1000) / 10;
+    return pct.toLocaleString(insLocale(), { maximumFractionDigits: 1 }) + "%";
+  }
+  function insDay(day, opts) {
+    const text = String(day || "");
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(text) ? text + "T00:00:00Z" : text);
+    if (isNaN(d.getTime())) return text;
+    try {
+      return d.toLocaleDateString(insLocale(), Object.assign({ timeZone: "UTC", month: "short", day: "numeric" }, opts || {}));
+    } catch (e) { return text; }
+  }
+  function syncInsRange() {
+    document.querySelectorAll("[data-ins-days]").forEach((b) => {
+      const on = Number(b.dataset.insDays) === insDays;
+      b.classList.toggle("btn-primary", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+  async function loadInsights(refresh = false) {
+    const a = api();
+    if (!a || !a.get_insights) { insData = { ok: false }; renderInsights(); return; }
+    const seq = ++insSeq;
+    const btn = $("btnInsRefresh");
+    if (btn) btn.disabled = true;
+    let res = null;
+    try {
+      res = await a.get_insights(insDays, !!refresh);
+    } catch (e) {
+      res = null;
+    }
+    if (seq !== insSeq) return;
+    insData = res && typeof res === "object" ? res : { ok: false };
+    if (btn) btn.disabled = false;
+    renderInsights();
+  }
+  function insTile(cls, label, value, sub, full) {
+    const tile = el("div", "ins-tile" + (cls ? " " + cls : ""));
+    tile.append(el("div", "ins-tile-k", label));
+    const v = el("div", "ins-tile-v", value);
+    if (full) v.title = full;
+    tile.append(v);
+    if (sub) tile.append(el("div", "ins-tile-s", sub));
+    return tile;
+  }
+  function insRankRow(label, sub, value, pct, tip) {
+    const li = el("li", "ins-rank-row");
+    if (tip) li.title = tip;
+    const top = el("div", "ins-rank-top");
+    const name = el("span", "ins-rank-name", label);
+    if (sub) name.append(el("span", "ins-rank-prov", sub));
+    top.append(name, el("span", "ins-rank-val", value));
+    const track = el("div", "ins-rank-track");
+    const fill = el("i");
+    fill.style.width = Math.max(2, Math.min(100, Math.round(pct))) + "%";
+    track.append(fill);
+    li.append(top, track);
+    return li;
+  }
+  // Draws the Insights card from insData. Safe to call again (language switch, new range).
+  function renderInsights() {
+    const box = $("insBody");
+    if (!box) return;
+    syncInsRange();
+    const d = insData;
+    if (!d) return;  // first load: keep the "Reading local stats…" placeholder
+    box.replaceChildren();
+    if (!d.ok) {
+      box.append(el("div", "ins-note", t("ins.error")));
+      return;
+    }
+    const oc = (d.opencode && typeof d.opencode === "object") ? d.opencode : {};
+    const gd = (d.guard && typeof d.guard === "object") ? d.guard : {};
+    const tok = (oc.tokens && typeof oc.tokens === "object") ? oc.tokens : {};
+    const ev = (gd.events && typeof gd.events === "object") ? gd.events : {};
+    const modes = (gd.modes && typeof gd.modes === "object") ? gd.modes : {};
+    const daily = Array.isArray(d.daily) ? d.daily : [];
+    const days = Number(d.days) || insDays;
+    const n = (v) => Math.max(0, Math.round(Number(v) || 0));
+
+    // Local-only note (+ an OpenCode hint when its database isn't readable)
+    box.append(el("div", "ins-note", t("ins.note")));
+    if (!oc.ok) box.append(el("div", "ins-note", t("ins.ocMissing")));
+
+    // Summary tiles
+    const tiles = el("div", "ins-grid");
+    tiles.append(insTile("lead", t("ins.tok"), fmtCount(tok.total),
+      t("ins.tokSub", { chats: fmtInt(oc.sessions), projects: fmtInt(oc.projects) }),
+      fmtInt(tok.total) + " tokens"));
+    tiles.append(insTile("", t("ins.cache"), insPct(oc.cache_share), t("ins.cacheSub", { n: fmtCount(tok.cache_read) })));
+    tiles.append(insTile("", t("ins.ips"), fmtInt(ev.hop), t("ins.ipsSub", { n: fmtInt(gd.active_days), all: fmtInt(gd.all_time_hops) })));
+    tiles.append(insTile("", t("ins.cont"), fmtInt(ev.cont), t("ins.contSub", { n: fmtInt(ev.limit) })));
+    box.append(tiles);
+
+    // Chart + protection
+    const duo = el("div", "ins-duo");
+
+    const chart = el("div", "ins-block");
+    const maxTok = daily.reduce((m, x) => Math.max(m, n(x.tokens)), 0);
+    const maxHop = daily.reduce((m, x) => Math.max(m, n(x.hops)), 0);
+    const peak = daily.reduce((best, x) => (n(x.tokens) > n(best.tokens) ? x : best), { tokens: 0, day: "" });
+    const cHead = el("div", "ins-block-head");
+    cHead.append(el("h3", "", t("ins.activity")));
+    cHead.append(el("span", "", n(peak.tokens) > 0
+      ? t("ins.peak", { day: insDay(peak.day), tokens: fmtCount(peak.tokens) })
+      : t("ins.rangeDays", { n: days })));
+    chart.append(cHead);
+    const chartEl = el("div", "ins-chart");
+    let anyActivity = false;
+    daily.forEach((x) => {
+      const tk = n(x.tokens), hp = n(x.hops);
+      if (tk > 0 || hp > 0 || n(x.sessions) > 0 || n(x.limits) > 0 || n(x.continues) > 0) anyActivity = true;
+      const col = el("div", "ins-day");
+      col.title = t("ins.dayTip", { day: insDay(x.day, { weekday: "short" }), tokens: fmtInt(tk), chats: fmtInt(x.sessions), hops: fmtInt(hp) });
+      const zone = el("div", "ins-bar-zone");
+      const bar = el("span", "ins-bar" + (tk > 0 ? "" : " zero"));
+      if (tk > 0) bar.style.height = Math.max(6, Math.round((tk / maxTok) * 100)) + "%";
+      zone.append(bar);
+      const hzone = el("div", "ins-hop-zone");
+      if (hp > 0) {
+        const dot = el("span", "ins-hop");
+        dot.style.height = Math.max(3, Math.round((hp / maxHop) * 8)) + "px";
+        hzone.append(dot);
+      }
+      col.append(zone, hzone);
+      chartEl.append(col);
+    });
+    if (!anyActivity) chartEl.append(el("div", "ins-chart-empty", t("ins.chartEmpty")));
+    chart.append(chartEl);
+    const axis = el("div", "ins-axis");
+    if (daily.length) {
+      const first = daily[0].day, mid = daily[Math.floor((daily.length - 1) / 2)].day, last = daily[daily.length - 1].day;
+      axis.append(el("span", "", insDay(first)), el("span", "", insDay(mid)), el("span", "", insDay(last)));
+    }
+    chart.append(axis);
+    const legend = el("div", "ins-legend");
+    const lg1 = el("span"); lg1.append(el("i", "lg-bar"), document.createTextNode(t("ins.legendTokens")));
+    const lg2 = el("span"); lg2.append(el("i", "lg-hop"), document.createTextNode(t("ins.legendHops")));
+    legend.append(lg1, lg2);
+    chart.append(legend);
+    duo.append(chart);
+
+    const guard = el("div", "ins-block ins-guard-block");
+    const gHead = el("div", "ins-block-head");
+    gHead.append(el("h3", "", t("ins.guard")), el("span", "", t("ins.guardSub")));
+    guard.append(gHead);
+    const evKeys = ["limit", "hop", "cont", "good", "spent", "rewall", "untested", "pause"];
+    const modeKeys = ["warp", "tor", "vpn", "custom"];
+    const evSum = evKeys.reduce((s, k) => s + n(ev[k]), 0);
+    const modeSum = Object.keys(modes).reduce((s, k) => s + n(modes[k]), 0);
+    if (!gd.ok || (evSum === 0 && modeSum === 0)) {
+      guard.append(el("div", "ins-guard-off", t("ins.guardOff")));
+    } else {
+      const chips = el("div", "ins-chips");
+      evKeys.forEach((k) => {
+        const val = n(ev[k]);
+        const chip = el("span", "ins-chip" + ((k === "hop" || k === "cont") && val > 0 ? " amber" : "") + (val > 0 ? "" : " off"));
+        chip.append(document.createTextNode(t("ins.ev." + k)), el("b", "", fmtInt(val)));
+        chips.append(chip);
+      });
+      guard.append(chips);
+      const present = modeKeys.filter((k) => k in modes).concat(Object.keys(modes).filter((k) => !modeKeys.includes(k)).sort());
+      if (present.length && modeSum > 0) {
+        guard.append(el("div", "ins-subhead", t("ins.modes")));
+        const mchips = el("div", "ins-chips");
+        present.forEach((k) => {
+          const val = n(modes[k]);
+          const chip = el("span", "ins-chip" + (val > 0 ? "" : " off"));
+          chip.append(document.createTextNode(modeKeys.includes(k) ? t("ins.mode." + k) : k), el("b", "", fmtInt(val)));
+          mchips.append(chip);
+        });
+        guard.append(mchips);
+      }
+    }
+    const gFoot = el("div", "ins-guard-foot");
+    if (n(gd.active_days)) gFoot.append(el("span", "", t("ins.activeDays", { n: fmtInt(gd.active_days), days })));
+    if (gd.first_day) gFoot.append(el("span", "", t("ins.since", { day: insDay(gd.first_day, { year: "numeric" }), all: fmtInt(gd.all_time_hops) })));
+    else if (n(gd.all_time_hops) > 0) gFoot.append(el("span", "", t("ins.allHops", { all: fmtInt(gd.all_time_hops) })));
+    if (gFoot.childNodes.length) guard.append(gFoot);
+    duo.append(guard);
+    box.append(duo);
+
+    // Top projects / models
+    const two = el("div", "ins-two");
+    const mkRank = (title, rows, isModel, emptyText) => {
+      const blk = el("div", "ins-block");
+      const head = el("div", "ins-block-head");
+      head.append(el("h3", "", title), el("span", "", t("ins.byTokens")));
+      blk.append(head);
+      if (!rows.length) { blk.append(el("div", "ins-rank-empty", emptyText)); return blk; }
+      const max = rows.reduce((m, r) => Math.max(m, n(r.tokens)), 0) || 1;
+      const ul = el("ul", "ins-rank");
+      rows.forEach((r) => {
+        const name = String(r.name || "").trim() || (isModel ? "—" : "Global");
+        const prov = isModel ? String(r.provider || "") : "";
+        const val = t("ins.rankVal", { tokens: fmtCount(r.tokens), chats: fmtInt(r.sessions) });
+        let tip = name + (prov ? " (" + prov + ")" : "") + " · " + fmtInt(r.tokens) + " tokens · " + fmtInt(r.sessions) + " chats";
+        if (!isModel && n(r.last_active)) tip += " · " + t("ins.lastActive", { when: timeAgo(r.last_active) });
+        ul.append(insRankRow(name, prov, val, (n(r.tokens) / max) * 100, tip));
+      });
+      blk.append(ul);
+      return blk;
+    };
+    two.append(mkRank(t("ins.projects"), Array.isArray(oc.top_projects) ? oc.top_projects : [], false, t("ins.emptyProjects")));
+    two.append(mkRank(t("ins.models"), Array.isArray(oc.top_models) ? oc.top_models : [], true, t("ins.emptyModels")));
+    box.append(two);
+
+    // Recent chats
+    const recent = el("div", "ins-block");
+    const rHead = el("div", "ins-block-head");
+    rHead.append(el("h3", "", t("ins.recent")), el("span", "", t("ins.recentSub")));
+    recent.append(rHead);
+    const chats = Array.isArray(oc.recent) ? oc.recent : [];
+    if (!chats.length) {
+      recent.append(el("div", "ins-rank-empty", t("ins.emptyRecent")));
+    } else {
+      const ul = el("ul", "ins-chats");
+      chats.forEach((c) => {
+        const li = el("li", "ins-chat");
+        const title = String(c.title || "").trim() || t("ins.untitled");
+        li.append(el("div", "ins-chat-t", title));
+        const bits = [];
+        if (c.project) bits.push(String(c.project));
+        if (c.model) bits.push(String(c.model));
+        bits.push(fmtCount(c.tokens) + " tokens");
+        if (n(c.updated)) bits.push(timeAgo(c.updated));
+        const meta = bits.join(" · ");
+        const m = el("div", "ins-chat-m", meta);
+        li.title = title + " · " + meta;
+        li.append(m);
+        ul.append(li);
+      });
+      recent.append(ul);
+    }
+    box.append(recent);
+  }
+  document.querySelectorAll("[data-ins-days]").forEach((b) => {
+    b.onclick = () => {
+      const n = Number(b.dataset.insDays);
+      if (![7, 14, 30].includes(n) || n === insDays) return;
+      insDays = n;
+      syncInsRange();
+      loadInsights(false);
+    };
+  });
+  $("btnInsRefresh").onclick = () => loadInsights(true);
+
+  /* ---------- Settings backup & restore ---------- */
+  const SETTING_LABEL_KEYS = {
+    close_to_tray: "app.closeTray", start_with_windows: "app.startup", notify_problems: "app.nProblems",
+    notify_hops: "app.nHops", notify_updates: "app.nUpdates", desktop_brand: "app.brand",
+    opencode_extras: "app.extras", hide_limit_banner: "app.banner", auto_update: "app.autoUpdate",
+    auto_tor: "ctl.autoTor", new_chat_on_limit: "ctl.newChat", language: "app.lang", theme: "app.theme",
+  };
+  function settingLabel(key) { return SETTING_LABEL_KEYS[key] ? t(SETTING_LABEL_KEYS[key]) : String(key); }
+  function settingValue(key, val) {
+    if (typeof val === "boolean") return val ? t("backup.on") : t("backup.off");
+    if (key === "theme" && ["auto", "dark", "light"].includes(val)) return t("theme." + val);
+    if (key === "language") {
+      if (val === "auto") return t("lang.auto");
+      if (val === "en") return t("backup.langEn");
+      if (val === "es") return t("backup.langEs");
+    }
+    return String(val);
+  }
+  // After a restore or reset: mirror the saved theme/language and reload every switch from disk.
+  function syncUiAfterSettings(res) {
+    if (!res) return;
+    if (["auto", "dark", "light"].includes(res.theme)) setThemeChoice(res.theme, false);
+    if (["auto", "en", "es"].includes(res.language)) LANG_PICK = res.language;
+    if (res.ui_lang && res.ui_lang !== LANG) {
+      setLang(res.ui_lang);   // relabels and reloads app settings + status
+    } else {
+      renderLangPick();
+      loadAppSettings();
+      refresh(false);
+    }
+    loadUpdateState();
+  }
+  async function exportBackup(btnId = "btnBackupExport") {
+    if (!api() || !api().export_settings_backup) return;
+    await runAction(btnId, () => api().export_settings_backup(), t("btn.backupExportBusy"));
+  }
+  async function restoreBackup(btnId = "btnBackupRestore") {
+    if (!api() || !api().pick_settings_backup) return;
+    const res = await runAction(btnId, () => api().pick_settings_backup(), t("btn.backupRestoreBusy"));
+    if (!res || !res.ok) return;
+    const changes = Array.isArray(res.changes) ? res.changes : [];
+    if (!changes.length) {
+      if (res.message) showToast(res.message, "success");
+      try { await api().cancel_settings_backup(); } catch (e) { /* nothing pending */ }
+      return;
+    }
+    const meta = (res.meta && typeof res.meta === "object") ? res.meta : {};
+    const when = Number(meta.created) > 0
+      ? new Date(Number(meta.created) * 1000).toLocaleString(insLocale(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      : t("backup.unknownDate");
+    const lines = changes.map((c) => settingLabel(c.key) + ": " + settingValue(c.key, c.from) + " → " + settingValue(c.key, c.to));
+    let body = t("backup.confirmRestoreBody", {
+      name: String(res.name || "HrazCode"), version: String(meta.app_version || "HrazCode"), when, changes: lines.join("\n"),
+    });
+    if (Number(meta.ignored) > 0) body += "\n\n" + t("backup.ignored", { n: fmtInt(meta.ignored) });
+    confirmDialog(t("backup.confirmRestoreTitle"), body, async () => {
+      const r = await runAction(btnId, () => api().apply_settings_backup());
+      if (r) syncUiAfterSettings(r);
+    }, t("backup.confirmRestoreOk"));
+  }
+  async function resetBackup(btnId = "btnBackupReset") {
+    if (!api() || !api().reset_app_settings) return;
+    confirmDialog(t("backup.confirmResetTitle"), t("backup.confirmResetBody"), async () => {
+      const r = await runAction(btnId, () => api().reset_app_settings(), t("btn.backupResetBusy"));
+      if (r) syncUiAfterSettings(r);
+    }, t("backup.confirmResetOk"));
+  }
+  $("btnBackupExport").onclick = () => exportBackup();
+  $("btnBackupRestore").onclick = () => restoreBackup();
+  $("btnBackupReset").onclick = () => resetBackup();
+
+  /* ---------- Command palette (Ctrl+K / Ctrl+/) ---------- */
+  let palItems = [];
+  let palIndex = 0;
+  let palReturnFocus = null;
+
+  function palNorm(s) {
+    const text = String(s || "").toLowerCase();
+    try { return text.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) { return text; }
+  }
+  function paletteBlocked() {
+    if ($("maintScreen").classList.contains("show")) return true;
+    return ["changelogBg", "modalBg", "noticeBg"].some((id) => $(id) && $(id).classList.contains("show"));
+  }
+  const PAL_NAV = [
+    ["overview", "grid", "home top resumen inicio"],
+    ["shield", "shield", "protection guard escudo proteccion"],
+    ["insights", "bars", "stats statistics estadisticas"],
+    ["network", "globe", "connection red conexion"],
+    ["logs", "activity", "activity registros actividad"],
+    ["tools", "wrench", "repair troubleshoot herramientas reparar"],
+    ["settings", "settings", "preferences ajustes configuracion"],
+  ];
+  function paletteActions() {
+    const navSub = {
+      overview: () => t("tip.navOverview")[1], shield: () => t("tip.navShield")[1],
+      insights: () => t("pal.navInsightsSub"), network: () => t("tip.navNetwork")[1],
+      logs: () => t("tip.navLogs")[1], tools: () => t("tip.navTools")[1], settings: () => t("tip.navSettings")[1],
+    };
+    const out = PAL_NAV.map(([name, icon, synonyms]) => ({
+      id: "nav." + name, group: "navigate", icon, label: t("nav." + name), sub: navSub[name](),
+      keys: [name, "go", "jump", "open", "ir", "abrir", synonyms],
+      visible: () => !!(window.hrazNav && window.hrazNav.visible(name)),
+      run: () => { if (window.hrazNav) window.hrazNav.jump(name); },
+    }));
+    out.push(
+      { id: "act.hop", group: "actions", icon: "hop", label: t("pal.hop"), sub: t("pal.hopSub"),
+        keys: ["ip", "new", "rotate", "hop", "nueva", "cambiar"], run: () => { const b = $("btnHop"); if (b) b.click(); } },
+      { id: "act.refresh", group: "actions", icon: "rotate", label: t("pal.refresh"), sub: t("pal.refreshSub"),
+        keys: ["reload", "status", "recargar", "estado"], run: () => { const b = $("btnRefresh"); if (b) b.click(); } },
+      { id: "act.insights", group: "actions", icon: "bars", label: t("pal.insRefresh"), sub: t("pal.insRefreshSub"),
+        keys: ["insights", "stats", "estadisticas", "refresh"],
+        run: () => { if (window.hrazNav) window.hrazNav.jump("insights"); loadInsights(true); } },
+      { id: "act.update", group: "actions", icon: "download", label: t("update.check"), sub: t("pal.checkUpdateSub"),
+        keys: ["update", "github", "actualizar", "actualizacion", "version"], run: () => runUpdateCheck("btnCheckUpdate") },
+      { id: "act.changelog", group: "actions", icon: "sparkle", label: t("pal.changelog"), sub: t("pal.changelogSub"),
+        keys: ["whats", "new", "release", "notes", "novedades", "notas"], run: () => openChangelog() },
+      { id: "act.logs", group: "actions", icon: "folder", label: t("pal.openLogs"), sub: t("pal.openLogsSub"),
+        keys: ["logs", "folder", "registros", "carpeta"], run: () => { const b = $("btnOpenLogs"); if (b) b.click(); } },
+      { id: "act.data", group: "actions", icon: "folder", label: t("pal.openData"), sub: t("pal.openDataSub"),
+        keys: ["data", "folder", "datos", "carpeta"], run: () => { const b = $("btnOpenFolder"); if (b) b.click(); } },
+      { id: "act.diag", group: "actions", icon: "clipboard", label: t("pal.diag"), sub: t("pal.diagSub"),
+        keys: ["copy", "diagnostics", "report", "copiar", "diagnostico"], run: () => { const b = $("btnCopyDiag"); if (b) b.click(); } },
+      { id: "act.repairLink", group: "actions", icon: "plug", label: t("pal.repairLink"), sub: t("pal.repairLinkSub"),
+        keys: ["repair", "link", "desktop", "reparar", "enlace"], run: () => { const b = $("btnRepairLaunch"); if (b) b.click(); } },
+      { id: "set.theme.dark", group: "settings", icon: "moon", label: t("app.theme") + ": " + t("theme.dark"), sub: t("pal.themeDark"),
+        keys: ["theme", "tema", "dark", "oscuro"], hint: () => (themePick() === "dark" ? t("pal.current") : ""), run: () => setThemeChoice("dark") },
+      { id: "set.theme.light", group: "settings", icon: "sun", label: t("app.theme") + ": " + t("theme.light"), sub: t("pal.themeLight"),
+        keys: ["theme", "tema", "light", "claro"], hint: () => (themePick() === "light" ? t("pal.current") : ""), run: () => setThemeChoice("light") },
+      { id: "set.theme.auto", group: "settings", icon: "monitor", label: t("app.theme") + ": " + t("theme.auto"), sub: t("pal.themeAuto"),
+        keys: ["theme", "tema", "auto", "windows"], hint: () => (themePick() === "auto" ? t("pal.current") : ""), run: () => setThemeChoice("auto") },
+      { id: "set.lang.auto", group: "settings", icon: "globe", label: t("app.lang") + ": " + t("lang.auto"), sub: t("pal.langAutoSub"),
+        keys: ["language", "idioma", "auto", "windows"], hint: () => (LANG_PICK === "auto" ? t("pal.current") : ""), run: () => setLanguageChoice("auto") },
+      { id: "set.lang.en", group: "settings", icon: "globe", label: t("app.lang") + ": " + t("backup.langEn"), sub: t("pal.langEnSub"),
+        keys: ["language", "idioma", "english", "ingles", "en"], hint: () => (LANG_PICK === "en" ? t("pal.current") : ""), run: () => setLanguageChoice("en") },
+      { id: "set.lang.es", group: "settings", icon: "globe", label: t("app.lang") + ": " + t("backup.langEs"), sub: t("pal.langEsSub"),
+        keys: ["language", "idioma", "spanish", "espanol", "es"], hint: () => (LANG_PICK === "es" ? t("pal.current") : ""), run: () => setLanguageChoice("es") },
+      { id: "set.view.simple", group: "settings", icon: "monitor", label: t("pal.viewSimple"), sub: t("pal.viewSimpleSub"),
+        keys: ["view", "vista", "simple"], hint: () => (document.body.dataset.view === "simple" ? t("pal.current") : ""), run: () => setView("simple") },
+      { id: "set.view.advanced", group: "settings", icon: "wrench", label: t("pal.viewAdvanced"), sub: t("pal.viewAdvancedSub"),
+        keys: ["view", "vista", "advanced", "avanzada", "avanzado"], hint: () => (document.body.dataset.view === "advanced" ? t("pal.current") : ""), run: () => setView("advanced") },
+      { id: "set.backup.export", group: "settings", icon: "download", label: t("pal.backupExport"), sub: t("pal.backupExportSub"),
+        keys: ["backup", "export", "copia", "exportar", "settings", "ajustes"], run: () => exportBackup(null) },
+      { id: "set.backup.restore", group: "settings", icon: "undo", label: t("pal.backupRestore"), sub: t("pal.backupRestoreSub"),
+        keys: ["backup", "restore", "copia", "restaurar", "settings", "ajustes"], run: () => restoreBackup(null) },
+      { id: "set.backup.reset", group: "settings", icon: "rotate", label: t("pal.backupReset"), sub: t("pal.backupResetSub"),
+        keys: ["backup", "copia", "reset", "defaults", "restablecer", "fabrica", "settings", "ajustes"], run: () => resetBackup(null) },
+    );
+    return out;
+  }
+  function paletteFiltered() {
+    const inp = $("paletteInput");
+    const tokens = palNorm(inp ? inp.value : "").split(/\s+/).filter(Boolean);
+    return paletteActions().filter((a) => {
+      if (a.visible && !a.visible()) return false;
+      if (!tokens.length) return true;
+      const hay = palNorm([a.label, a.sub, (a.keys || []).join(" ")].join(" "));
+      return tokens.every((tk) => hay.includes(tk));
+    });
+  }
+  function paletteSyncSelection(scroll) {
+    const list = $("paletteList");
+    const inp = $("paletteInput");
+    const nodes = list ? [...list.querySelectorAll(".palette-item")] : [];
+    nodes.forEach((b, i) => {
+      const on = i === palIndex;
+      b.classList.toggle("sel", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      if (on) {
+        if (inp) inp.setAttribute("aria-activedescendant", b.id);
+        if (scroll) { try { b.scrollIntoView({ block: "nearest" }); } catch (e) { /* old WebView */ } }
+      }
+    });
+    if (!nodes.length && inp) inp.removeAttribute("aria-activedescendant");
+  }
+  function renderPalette() {
+    const list = $("paletteList");
+    if (!list) return;
+    palItems = paletteFiltered();
+    if (palIndex >= palItems.length || palIndex < 0) palIndex = 0;
+    list.replaceChildren();
+    if (!palItems.length) {
+      list.append(el("div", "palette-empty", t("palette.empty")));
+      paletteSyncSelection(false);
+      return;
+    }
+    let lastGroup = "";
+    palItems.forEach((a, i) => {
+      if (a.group !== lastGroup) {
+        lastGroup = a.group;
+        list.append(el("div", "palette-group", t("palette.group." + a.group)));
+      }
+      const b = el("button", "palette-item");
+      b.type = "button";
+      b.id = "palItem" + i;
+      b.tabIndex = -1;
+      b.dataset.icon = a.icon;
+      b.setAttribute("role", "option");
+      b.setAttribute("aria-selected", i === palIndex ? "true" : "false");
+      const txt = el("span", "palette-item-text");
+      txt.append(el("span", "palette-item-title", a.label));
+      if (a.sub) txt.append(el("span", "palette-item-sub", a.sub));
+      b.append(txt);
+      const hint = a.hint ? a.hint() : "";
+      if (hint) b.append(el("span", "palette-item-hint", hint));
+      b.addEventListener("mousemove", () => {
+        if (palIndex === i) return;
+        palIndex = i;
+        paletteSyncSelection(false);
+      });
+      b.addEventListener("click", () => runPaletteItem(i));
+      list.append(b);
+    });
+    list.scrollTop = 0;
+    paletteSyncSelection(false);
+  }
+  function movePalette(delta) {
+    if (!palItems.length) return;
+    palIndex = (palIndex + delta + palItems.length) % palItems.length;
+    paletteSyncSelection(true);
+  }
+  function runPaletteItem(i) {
+    const action = palItems[i];
+    if (!action) return;
+    closePalette(false);
+    try {
+      const out = action.run();
+      if (out && typeof out.catch === "function") out.catch((err) => showToast(friendlyError(err), "error"));
+    } catch (err) {
+      showToast(friendlyError(err), "error");
+    }
+  }
+  function openPalette() {
+    if (palOpen || paletteBlocked()) return;
+    const bg = $("paletteBg");
+    const inp = $("paletteInput");
+    if (!bg || !inp) return;
+    palOpen = true;
+    palReturnFocus = document.activeElement && document.activeElement.focus ? document.activeElement : null;
+    inp.value = "";
+    palIndex = 0;
+    bg.classList.add("show");
+    bg.setAttribute("aria-hidden", "false");
+    renderPalette();
+    setTimeout(() => { if (palOpen) { try { inp.focus(); inp.select(); } catch (e) { /* ignore */ } } }, 0);
+  }
+  function closePalette(restoreFocus = true) {
+    if (!palOpen) return;
+    palOpen = false;
+    const bg = $("paletteBg");
+    if (bg) {
+      bg.classList.remove("show");
+      bg.setAttribute("aria-hidden", "true");
+    }
+    const back = palReturnFocus;
+    palReturnFocus = null;
+    if (restoreFocus && back && document.contains(back) && back.focus) {
+      try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) { /* ignore */ } }
+    }
+  }
+  $("btnPalette").onclick = () => openPalette();
+  $("paletteBg").addEventListener("mousedown", (e) => { if (e.target === $("paletteBg")) closePalette(); });
+  $("paletteInput").addEventListener("input", () => { palIndex = 0; renderPalette(); });
+  $("paletteInput").addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); movePalette(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); movePalette(-1); }
+    else if (e.key === "Enter") { e.preventDefault(); if (palItems.length) runPaletteItem(palIndex); }
+    else if (e.key === "Tab") { e.preventDefault(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.altKey) return;
+    const key = String(e.key || "").toLowerCase();
+    const isK = key === "k" || e.code === "KeyK";
+    const isSlash = key === "/" || e.code === "Slash";
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (isK || isSlash)) {
+      if (paletteBlocked()) return;
+      e.preventDefault();
+      if (palOpen) closePalette();
+      else openPalette();
+    }
+  });
+
   /* ---------- Rail navigation + scroll spy (v3 Control Deck) ---------- */
   (function initRail() {
     const main = document.querySelector(".main");
     const btns = [...document.querySelectorAll(".rail-btn[data-nav]")];
     if (!main || !btns.length) return;
     const RMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const ORDER = ["overview", "shield", "logs", "network", "tools", "settings"];
+    const ORDER = ["overview", "shield", "logs", "insights", "network", "tools", "settings"];
     const targetOf = (name) => {
       if (name === "shield") return document.querySelector(".card.protect");
       if (name === "logs") return $("activityCard");
+      if (name === "insights") return $("insightsPanel");
       if (name === "network") return document.querySelector(".card.conn");
       if (name === "tools") return document.querySelector(".card.tools");
       if (name === "settings") return document.querySelector(".card.appset");
@@ -6892,6 +8178,7 @@
     }
 
     btns.forEach((b) => b.addEventListener("click", () => jump(b.dataset.nav)));
+    window.hrazNav = { jump, visible: (name) => name === "overview" || shown(targetOf(name)) };
     main.addEventListener("scroll", () => {
       if (queued) return;
       queued = requestAnimationFrame(() => { queued = 0; spy(); });
@@ -6917,6 +8204,7 @@
     isPollerStarted = true;
     refresh(true);
     loadTokenStats();
+    loadInsights(false);
     loadAppSettings();
     loadUpdateState();
     loadNotices();
@@ -6924,6 +8212,7 @@
     setInterval(loadAppSettings, 30000);
     setInterval(loadUpdateState, 30000);
     setInterval(loadTokenStats, 45000);
+    setInterval(() => { if (!document.hidden) loadInsights(false); }, 60000);
     setInterval(() => refresh(false), 3000);
   }
 

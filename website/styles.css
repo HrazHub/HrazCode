@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HrazCode 3.2.0 — download site
+   HrazCode 4.0.0 — download site
    "Control Deck": deep navy glass, electric cyan + violet signals, amber kept
    for the HrazCode mark. System fonts only, like the app.
    ========================================================================== */
@@ -1053,11 +1053,15 @@ h1, h2, h3, h4 {
   line-height: 1.5;
 }
 
+.whats-new-shot {
+  margin-top: 46px;
+}
+
 .shot-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-  margin-top: 46px;
+  margin-top: 20px;
 }
 .shot-pair .wide-shot {
   display: flex;

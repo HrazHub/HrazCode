@@ -26,6 +26,8 @@ from ouc_common import (
     SERVICE_PROXY_PORT,
     _cli_tui_dirs,
     _is_desktop_exe,
+    _native_appdata_dirs,
+    _native_desktop_exe,
     cli_lane_env,
     find_opencode_cli,
     live_lane_servers,
@@ -53,20 +55,27 @@ def set_auto_resume(enable: bool) -> None:
 
 
 def clear_opencode_free_limit() -> int:
-    """Delete client-side free-limit and go-upsell lockout rows from drafts.sqlite.
+    """Delete client-side free-limit and go-upsell lockout rows from the desktop app's local store.
 
-    OpenCode Desktop stores rate limit timestamps in drafts.sqlite (table 'state').
-    Even after IP rotation, the UI blocks user prompts until this timestamp is purged.
+    OpenCode Desktop (Electron, up to 2.5.x) keeps rate limit timestamps in drafts.sqlite (table 'state').
+    The native OpenCode Desktop (2.6+) keeps its per-user store in %APPDATA%\\rune-opencode.<channel>\\opencode.sqlite
+    (same 'state' table). Even after IP rotation the UI can block prompts until that timestamp is purged.
     """
-    candidates = [
-        Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "ai.opencode.desktop" / "drafts.sqlite",
+    appdata = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+    candidates: list[Path] = [
+        appdata / "ai.opencode.desktop" / "drafts.sqlite",
         Path.home() / ".config" / "ai.opencode.desktop" / "drafts.sqlite",
         Path.home() / ".local" / "share" / "opencode" / "drafts.sqlite",
     ]
+    for native_dir in _native_appdata_dirs(appdata):
+        candidates.extend((native_dir / "opencode.sqlite", native_dir / "drafts.sqlite"))
+    seen: set[str] = set()
     deleted = 0
     for db_path in candidates:
-        if not db_path.is_file():
+        key = str(db_path).lower()
+        if key in seen or not db_path.is_file():
             continue
+        seen.add(key)
         try:
             conn = sqlite3.connect(str(db_path), timeout=3.0)
             cur = conn.cursor()
@@ -104,6 +113,33 @@ def get_latest_session_info() -> tuple[str, str, str] | None:
     return None
 
 
+def _reload_before_continue(pname: str, exe: str | None) -> bool:
+    """Whether a window should get Ctrl+R before typing 'continue'.
+
+    Electron OpenCode Desktop (up to 2.5.x) reloads its page with Ctrl+R, which drops the free-limit block
+    screen. Native OpenCode Desktop (2.6+) binds Ctrl+R to session.rename instead, so it must only get the
+    'continue' text; its free-limit card clears from the session state the new turn creates.
+    """
+    if _native_desktop_exe(exe):
+        return False
+    return "desktop" in (pname or "") or "opencode.exe" in (pname or "")
+
+
+def _native_desktop_running() -> bool:
+    """True when the native OpenCode Desktop (2.6+) has a process open."""
+    try:
+        import psutil
+        for p in psutil.process_iter(["exe"]):
+            try:
+                if _native_desktop_exe(p.info.get("exe")):
+                    return True
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return False
+
+
 def send_continue_keystroke(reload_first: bool = True) -> bool:
     """Send reload (^r) and 'continue{ENTER}' to active OpenCode Desktop or Terminal window."""
     if sys.platform != "win32":
@@ -137,25 +173,29 @@ def send_continue_keystroke(reload_first: bool = True) -> bool:
                 pid = wintypes.DWORD()
                 user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
                 pname = ""
+                exe = ""
                 try:
                     import psutil
-                    pname = psutil.Process(pid.value).name().lower()
+                    proc = psutil.Process(pid.value)
+                    pname = (proc.name() or "").lower()
+                    exe = proc.exe() or ""
                 except Exception:
                     pass
                 if "opencode" in pname or "opencode" in title:
-                    target_hwnds.append((hwnd, buf.value, pname))
+                    target_hwnds.append((hwnd, buf.value, pname, exe))
             return True
 
         CB_TYPE = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
         user32.EnumWindows(CB_TYPE(_enum_cb), 0)
 
-        for hwnd, title, pname in target_hwnds:
+        for hwnd, title, pname, exe in target_hwnds:
             # SW_RESTORE = 9
             user32.ShowWindow(hwnd, 9)
             user32.SetForegroundWindow(hwnd)
             time.sleep(0.3)
-            # If requested, send Ctrl+R to reload UI (reloading drops the free-limit block screen)
-            if reload_first and ("desktop" in pname or "opencode.exe" in pname):
+            # If requested, send Ctrl+R to reload UI (reloading drops the free-limit block screen).
+            # Native OpenCode Desktop (2.6+) maps Ctrl+R to session.rename, so it skips the reload.
+            if reload_first and _reload_before_continue(pname, exe):
                 ps_reload = """
                 Add-Type -AssemblyName System.Windows.Forms
                 [System.Windows.Forms.SendKeys]::SendWait("^r")
@@ -182,16 +222,20 @@ def send_continue_keystroke(reload_first: bool = True) -> bool:
     except Exception:
         pass
 
-    # 2. PowerShell WScript.Shell AppActivate fallback
+    # 2. PowerShell WScript.Shell AppActivate fallback (no ^r when the native app is running: ^r renames)
+    send_reload = "1" if (reload_first and not _native_desktop_running()) else "0"
     ps = """
     $ws = New-Object -ComObject WScript.Shell
     $targets = @("OpenCode", "opencode", "ai.opencode")
+    $reload = (""" + send_reload + """ -eq "1")
     $sent = $false
     foreach ($t in $targets) {
         if ($ws.AppActivate($t)) {
             Start-Sleep -Milliseconds 300
-            $ws.SendKeys("^r")
-            Start-Sleep -Milliseconds 1200
+            if ($reload) {
+                $ws.SendKeys("^r")
+                Start-Sleep -Milliseconds 1200
+            }
             $ws.SendKeys("continue{ENTER}")
             $sent = $true
             break
@@ -267,9 +311,10 @@ def _run_env() -> dict:
 
     Normally 'opencode run' hands the message to OpenCode's background service, which already uses the
     proxy. If it runs on its own instead (older OpenCode, or the service isn't up), it must not go out
-    with the user's own IP: that is the IP that just hit the limit.
+    with the user's own IP: that is the IP that just hit the limit. Start from the CLI lane's clean env so
+    a desktop engine's XDG_*/OPENCODE_* markers (inherited from a terminal) can't point it at another DB.
     """
-    env = os.environ.copy()
+    env = cli_lane_env()
     proxy_url = f"http://127.0.0.1:{SERVICE_PROXY_PORT}"
     for k in ("HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"):
         env[k] = proxy_url

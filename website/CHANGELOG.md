@@ -1,5 +1,28 @@
 # HrazCode changelog
 
+## 4.0.0 — 2026-12-25
+
+A big release: HrazCode 4.0 adds a local-only **Insights** dashboard, a keyboard **Command Palette** and **Backup & Restore** for your preferences, while the protection engine stays the same.
+
+### Highlights
+
+- **Insights, local to this PC.** A new dashboard shows tokens, cache hits, chats, top projects and models, recent chats and HrazCode's protection counters for the last 7, 14 or 30 days.
+- **Command Palette.** Press `Ctrl+K` (or `Ctrl+/`) to jump to any section or run actions like getting a new IP, switching theme or language, exporting settings or refreshing Insights, all from the keyboard.
+- **Backup & Restore.** Export your HrazCode preferences to one JSON file, restore them later or on another PC, or reset them to defaults. Chats, projects and proxies are never included.
+- **OpenCode Desktop 2.6+ support.** OpenCode Desktop 2.6 replaced its Electron shell with a native app (`opencode-desktop.exe`). HrazCode now finds and opens it, keeps `opencode://` links on it, uses its newest bundled CLI and keeps auto-rotate and auto-continue working, so updating OpenCode no longer ends in "cannot find opencode.exe". The HrazCode wordmark, limit-card hiding and chat extras stay Electron-only (up to 2.5.x); the native app's files are never modified.
+
+### Improvements
+
+- **Read-only and cached.** Insights reads OpenCode's database strictly read-only, caches results for a few seconds and never slows the 3-second status check. Missing or old databases just show an empty state.
+- **Validated restores.** Restoring a backup validates every key and value before anything changes, shows exactly what will change and asks first. Resetting asks for confirmation too.
+- **Fits both views.** The Insights button joins the rail in both Simple and Advanced views, and the top bar has a palette button with the `Ctrl+K` hint.
+
+### Kept exactly as before
+
+- **OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates and maintenance work as before** (on the Electron desktop up to 2.5.x and the native 2.6+ app).
+- **Insights, backups and the palette work fully offline:** no accounts, no ads, no ranking, nothing uploaded.
+- **The HrazCode mark, the Early Access badge and the `based on the original : Harraz` footer** stay right where they belong.
+
 ## 3.2.0 — 2026-12-23
 
 A connectivity release: HrazCode now updates itself from its own GitHub repository and shows maintenance notices automatically, while the protection engine stays the same.

@@ -4,15 +4,16 @@
 
 HrazCode gives OpenCode a fresh internet address the moment the limit appears and tells it to continue, so your chat keeps going.
 
-## What's new in 3.2.0
+## What's new in 4.0.0
 
-- **Automatic updates from GitHub** — HrazCode checks [HrazHub/HrazCode](https://github.com/HrazHub/HrazCode) in the background, downloads signed updates in seconds and offers **Update now**, or finishes on the next restart.
-- **Verified before running** — every `latest.json` must carry a valid Ed25519 signature from HrazCode's release key, the exe is downloaded only from this repository's GitHub Releases and is checked against its SHA-256.
-- **Maintenance shows itself** — when HrazHub/HrazCode publishes a maintenance notice, HrazCode shows the maintenance screen or banner on its own (and notifies from the tray) and pauses IP rotation while it lasts, so OpenCode keeps connecting without changing address.
-- **Updates under your control** — new switches for automatic updates and update notifications, plus **Check for updates** and an update bar, in English and Spanish.
-- **One-time re-enable** — earlier HrazCode versions forced updates off in saved settings. 3.2 turns automatic updates and their notifications on once, then respects your switches.
-- **No ads, no ranking** — ad notices are dropped before display, notice links only open in the browser over HTTPS, and maintenance data is validated before it is shown. The old `openhop.cfd` server stays disabled.
-- **Version 3.2.0 everywhere** — the app, the exe properties, the installer and the website all report the same version.
+- **Insights, local to this PC** — a new dashboard shows tokens, cache hits, chats, top projects and models, recent chats and HrazCode's protection counters for the last 7, 14 or 30 days. It reads OpenCode's database strictly read-only, caches results for a few seconds and never uploads anything.
+- **Command Palette** — press `Ctrl+K` (or `Ctrl+/`) to jump to any section or run actions like getting a new IP, switching theme or language, exporting settings or refreshing Insights, all from the keyboard.
+- **Backup & Restore** — export your HrazCode preferences (tray, notifications, updates, OpenCode extras, language and theme) to one JSON file, restore them later or on another PC, or reset them to defaults. Chats, projects and proxies are never included.
+- **Validated restores** — every key and value is checked before anything changes, the exact changes are listed and you confirm first. Resetting asks for confirmation too.
+- **Fits both views** — the Insights button joins the rail in Simple and Advanced views, and the top bar has a palette button with the `Ctrl+K` hint, in English and Spanish.
+- **OpenCode Desktop 2.6+ support** — OpenCode Desktop 2.6 switched to a native app (`opencode-desktop.exe`). HrazCode now finds and opens it, keeps `opencode://` links on it, uses its newest bundled CLI and keeps auto-rotate and auto-continue working, so OpenCode updates no longer end in "cannot find opencode.exe". The native app's files are never modified; the wordmark, limit-card hiding and extras stay Electron-only (up to 2.5.x).
+- **Kept as before** — limit handling, auto-rotate, auto-continue, signed updates and maintenance work as in 3.2.0 on the CLI and on OpenCode Desktop (Electron up to 2.5.x and the native 2.6+ app).
+- **Version 4.0.0 everywhere** — the app, the exe properties, the installer and the website all report the same version.
 
 See [CHANGELOG.md](CHANGELOG.md) for the complete list.
 
@@ -35,7 +36,7 @@ It is free and open source (MIT). It never asks for money or an account.
 | | |
 |---|---|
 | **Windows 10 or 11** (64-bit) | |
-| **OpenCode** | The Desktop app or the `opencode` command. [Get OpenCode](https://opencode.ai/) |
+| **OpenCode** | The Desktop app (including 2.6+) or the `opencode` command. [Get OpenCode](https://opencode.ai/) |
 | **Cloudflare WARP** (free) | The "1.1.1.1" app. HrazCode uses it to get fresh addresses. [Get WARP](https://one.one.one.one/) |
 | **Microsoft Edge WebView2** | Windows 10 and 11 normally have it already. |
 | **Antigravity IDE** (optional) | If installed, it unlocks the **Launch in Antigravity** quick action. HrazCode finds it automatically. |
@@ -67,12 +68,18 @@ Closing the window with **X** keeps HrazCode running in the tray. Use **Quit Hra
 
 ### The window
 
-HrazCode 3.2 uses the **Control Deck** layout: a navigation rail on the left (a strip along the top in narrow windows) that follows your scroll position, a status console at the top, and the footer inspector that explains whatever your mouse is resting on.
+HrazCode 4.0 uses the **Control Deck** layout: a navigation rail on the left (a strip along the top in narrow windows) that follows your scroll position, a status console at the top, and the footer inspector that explains whatever your mouse is resting on.
 
-- **Simple**: is it working, launch OpenCode Desktop, the standalone CLI or Antigravity, get a new IP, protection on/off, token usage.
-- **Advanced**: adds the shield and connection sections, logs, error history, repair tools and settings to the same deck.
-- **Theme**: choose **Automatic**, **Dark** (deep navy) or **Light** (ice paper) in the settings.
-- **What's new**: click the version in the top bar, or open **Advanced → HrazCode app**, to read the 3.2.0 release notes.
+- **Simple**: is it working, launch OpenCode Desktop, the standalone CLI or Antigravity, get a new IP, protection on/off, token usage, Insights.
+- **Advanced**: adds the shield and connection sections, logs, error history, repair tools and settings (including **Backup & restore**) to the same deck.
+- **Insights**: a local-only dashboard with tokens, cache hits, chats, top projects and models, recent chats and protection counters for the last 7, 14 or 30 days. The range buttons and refresh button sit in its header.
+- **Command palette**: press `Ctrl+K` or `Ctrl+/` (or use the search button in the top bar) to jump to any visible section, run actions such as **Get a new IP** or **Refresh Insights**, or switch theme, language and view. `Esc` closes it.
+- **Theme**: choose **Automatic**, **Dark** (deep navy) or **Light** (ice paper) in the settings or from the palette.
+- **What's new**: click the version in the top bar, or open **Advanced → HrazCode app**, to read the 4.0.0 release notes.
+
+### Backup & restore
+
+Open **Advanced → HrazCode app → Backup & restore** (or use the command palette). A backup is a small JSON file holding only your HrazCode preferences: close to tray, start with Windows, the notification switches, the HrazCode wordmark, OpenCode extras, the limit-banner switch, automatic updates, auto-switch to Tor, new chat at limit, language and theme. Chats, projects, proxies, used IPs and internal flags are never exported. Restoring shows exactly what will change and asks before touching anything; **Reset** returns those preferences to their defaults and asks first too.
 
 ### Updates and maintenance
 
@@ -82,7 +89,7 @@ HrazCode 3.2 uses the **Control Deck** layout: a navigation rail on the left (a 
 
 ### Launching OpenCode
 
-- **Launch OpenCode Desktop** opens the original OpenCode Desktop, already routed through HrazCode.
+- **Launch OpenCode Desktop** opens the original OpenCode Desktop (Electron up to 2.5.x or the native 2.6+ app), already routed through HrazCode.
 - **Launch OpenCode CLI** opens a standalone terminal window running the protected `opencode` command.
 - **Launch in Antigravity** opens Antigravity IDE with that same protected `opencode` command in its integrated terminal. Each click uses a fresh workspace under `%LOCALAPPDATA%\HrazCode\antigravity`, so it opens a new Antigravity window and terminal instead of focusing an old one. Antigravity IDE must be installed for this button; the other launch buttons are unchanged.
 - **Get a new IP** switches address without restarting OpenCode.
@@ -95,7 +102,7 @@ HrazCode 3.2 uses the **Control Deck** layout: a navigation rail on the left (a 
 
 ### Extras in OpenCode Desktop
 
-HrazCode adds a few small things to OpenCode Desktop (each one can be turned off under **Advanced → HrazCode app**): voice typing in the chat box, a website or icon for each project, and the HrazCode mark on the start screen.
+HrazCode adds a few small things to Electron OpenCode Desktop, up to 2.5.x (each one can be turned off under **Advanced → HrazCode app**): voice typing in the chat box, a website or icon for each project, and the HrazCode mark on the start screen. The native OpenCode Desktop 2.6+ app is never modified; launching, protection, auto-rotate and auto-continue still work.
 
 ## Something isn't working?
 
@@ -116,8 +123,10 @@ Everything runs on your computer. To do its job, HrazCode:
 - creates a small local workspace under `%LOCALAPPDATA%\HrazCode\antigravity` and starts Antigravity IDE with it when you press **Launch in Antigravity** (only then);
 - checks GitHub for signed HrazCode updates and maintenance notices, keeps the verified update under `%LOCALAPPDATA%\HrazCode\update` and the last notices copy at `%LOCALAPPDATA%\HrazCode\notices.json`, and swaps its own exe when a verified update is installed;
 - while Launch OpenCode CLI or Launch in Antigravity is open, remembers that window's local OpenCode server under `%LOCALAPPDATA%\HrazCode\lane\servers` (its loopback port, process ID and that launch's random password) so automatic continue can reach the same terminal window; the record is removed when the window closes;
-- clears OpenCode Desktop's "free limit" lock after switching address, without touching your chats;
-- patches OpenCode Desktop's `app.asar` so the "free limit" card doesn't hide the chat box, and for the extras above (a backup is kept and restored on uninstall).
+- reads OpenCode's local database strictly read-only to build the **Insights** dashboard (nothing is uploaded, and a missing or old database just shows an empty state);
+- saves a settings backup only when you press **Export** (to the JSON file you choose in the save dialog) and reads one only when you press **Restore**;
+- clears OpenCode Desktop's "free limit" lock after switching address (`drafts.sqlite` on Electron versions up to 2.5.x, `opencode.sqlite` on the native 2.6+ app), without touching your chats;
+- patches Electron OpenCode Desktop's `app.asar` (up to 2.5.x) so the "free limit" card doesn't hide the chat box, and for the extras above (a backup is kept and restored on uninstall); the native OpenCode Desktop 2.6+ app is never modified.
 
 **Uninstall:** open HrazCode, switch to **Advanced** and press **Uninstall** (under Setup), or use **Apps & features** in Windows. That stops the background helpers, removes the startup entry and puts OpenCode back as it was.
 

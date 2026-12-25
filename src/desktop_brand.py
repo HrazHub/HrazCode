@@ -27,7 +27,8 @@ import struct
 import time
 from pathlib import Path
 
-from ouc_common import DEST_DIR, LOCAL_APPDATA, L, append_log
+from ouc_common import (DEST_DIR, LOCAL_APPDATA, L, _NATIVE_DESKTOP_NAMES, _electron_desktop_exe, _native_desktop_exe,
+                        _opencode_desktop_dirs, append_log)
 
 SETTING_KEY = "desktop_brand"
 MARKER = "openhop-wordmark"
@@ -194,11 +195,45 @@ def _integrity(data: bytes) -> dict:
 
 # ---------------------------------------------------------------------------------------------- finding OpenCode
 def desktop_dir() -> Path | None:
+    """Folder of the Electron OpenCode Desktop (up to 2.5.x: OpenCode.exe + resources\\app.asar), if that's what
+    is installed. A folder updated in place to the native app (2.6+: opencode-desktop.exe) is not an Electron
+    install any more, so it is skipped here (see native_desktop_exe)."""
     for d in (LOCAL_APPDATA / "Programs" / "ai.opencode.desktop", LOCAL_APPDATA / "Programs" / "OpenCode",
               Path(r"C:\Program Files\OpenCode"), Path(r"C:\Program Files\ai.opencode.desktop")):
+        if any(_native_desktop_exe(d / name) for name in _NATIVE_DESKTOP_NAMES):
+            continue
         if (d / "resources" / "app.asar").is_file() and (d / "OpenCode.exe").is_file():
             return d
     return None
+
+
+def is_native_desktop(exe: str | Path | None) -> bool:
+    """True for the native OpenCode Desktop 2.6+ app (opencode-desktop.exe beside opencode-desktop.dll)."""
+    return _native_desktop_exe(exe)
+
+
+def native_desktop_exe() -> Path | None:
+    """The native OpenCode Desktop 2.6+ app (opencode-desktop.exe beside opencode-desktop.dll), when that is
+    the installed app.
+
+    The optional HrazCode look (wordmark, hidden limit card, extras) is an Electron app.asar patch and does not
+    exist for the native app: its files are never touched. It still has to count as installed and running, so
+    HrazCode can open it, keep opencode:// links on it and never report it as missing. A working Electron
+    install in a stable folder wins over a copy the updater only staged next to it (the next update).
+    """
+    for d in _opencode_desktop_dirs():
+        for name in _NATIVE_DESKTOP_NAMES:
+            exe = d / name
+            if _native_desktop_exe(exe):
+                return exe
+        if _electron_desktop_exe(d / "OpenCode.exe"):
+            return None
+    return None
+
+
+def native_desktop_dir() -> Path | None:
+    exe = native_desktop_exe()
+    return exe.parent if exe else None
 
 
 def _asar_integrity_enabled(exe: Path) -> bool | None:
@@ -221,10 +256,18 @@ def desktop_running() -> bool:
     try:
         import psutil
         d = desktop_dir()
-        exe = str(d / "OpenCode.exe").lower() if d else ""
+        electron_exe = str(d / "OpenCode.exe").lower() if d else ""
         for p in psutil.process_iter(["name", "exe"]):
             try:
-                if (p.info.get("name") or "").lower() == "opencode.exe" and (not exe or (p.info.get("exe") or "").lower() == exe):
+                name = (p.info.get("name") or "").lower()
+                exe = p.info.get("exe") or ""
+                if name == "opencode.exe":
+                    if electron_exe:
+                        if exe.lower() == electron_exe:
+                            return True
+                    elif exe and _electron_desktop_exe(exe) and Path(exe).parent.name.lower() != "ai.oliviacode.desktop":
+                        return True
+                elif name in _NATIVE_DESKTOP_NAMES and exe and _native_desktop_exe(exe):
                     return True
             except Exception:
                 pass
@@ -349,13 +392,18 @@ def _inspect(asar: Path) -> dict:
 def status() -> dict:
     d = desktop_dir()
     if not d:
-        return {"installed": False, "patched": False, "supported": False, "reason": "OpenCode Desktop not found"}
+        if native_desktop_exe():
+            return {"installed": True, "native": True, "patched": False, "supported": False,
+                    "reason": "native OpenCode Desktop (2.6+): no Electron archive to patch",
+                    "banner_hidden": False, "banner_supported": False, "extras": False, "extras_current": False,
+                    "running": desktop_running(), "backup": BACKUP_ASAR.is_file()}
+        return {"installed": False, "native": False, "patched": False, "supported": False, "reason": "OpenCode Desktop not found"}
     try:
         info = _inspect(d / "resources" / "app.asar")
     except Exception as exc:
-        return {"installed": True, "patched": False, "supported": False, "reason": f"unreadable: {exc}"}
+        return {"installed": True, "native": False, "patched": False, "supported": False, "reason": f"unreadable: {exc}"}
     supported = info["wordmark"] or (info["wordmark_ok"] and "new-session-wordmark" in _renderer_text_hint(d))
-    return {"installed": True, "patched": info["wordmark"], "supported": supported, "reason": "",
+    return {"installed": True, "native": False, "patched": info["wordmark"], "supported": supported, "reason": "",
             "banner_hidden": info["banner"], "banner_supported": info["banner_ok"],
             "extras": bool(info["extras"]), "extras_current": info["extras"] == extras_current_version(),
             "running": desktop_running(), "backup": BACKUP_ASAR.is_file()}
@@ -387,6 +435,9 @@ def _set_state(wordmark: bool | None = None, banner: bool | None = None,
     """
     d = desktop_dir()
     if not d:
+        if native_desktop_exe():
+            return False, L("This OpenCode Desktop version has its own window, so HrazCode leaves its files alone.",
+                            "Esta versión de OpenCode Desktop usa su propia ventana, así que HrazCode no toca sus archivos.")
         return False, L("OpenCode Desktop isn't installed.", "OpenCode Desktop no está instalado.")
     if desktop_running():
         return False, L("OpenCode Desktop is open; it will be done the next time it's closed.",
@@ -508,6 +559,8 @@ def restore_all() -> tuple[bool, str]:
     """Put OpenCode back exactly as it was (uninstall): the original from the backup if it's good, else unpatch."""
     d = desktop_dir()
     if not d:
+        if native_desktop_exe():
+            return True, L("OpenCode is already as it was.", "OpenCode ya está como estaba.")
         return True, L("OpenCode Desktop isn't installed.", "OpenCode Desktop no está instalado.")
     asar = d / "resources" / "app.asar"
     try:

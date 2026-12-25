@@ -163,6 +163,8 @@ $ArgsList = @(
     "--hidden-import", "desktop_brand",
     "--hidden-import", "updater",
     "--hidden-import", "notices",
+    "--hidden-import", "insights",
+    "--hidden-import", "settings_backup",
     "--hidden-import", "rank",
     "--hidden-import", "openhop_tray",
     "--hidden-import", "pystray",

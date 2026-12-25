@@ -252,7 +252,128 @@ MOCK_ES = {
     "Not running": "Apagado",
     "HrazCode is under maintenance": "HrazCode está en mantenimiento",
     "We're updating HrazCode's servers. Back soon.": "Estamos actualizando los servidores de HrazCode. Volvemos pronto.",
+    # v4 settings backup mock messages
+    "4 setting(s) will change.": "Cambiarán 4 ajuste(s).",
+    "Backup saved: HrazCode-settings-backup.json": "Copia guardada: HrazCode-settings-backup.json",
+    "Backup restored: 4 setting(s) applied.": "Copia restaurada: 4 ajuste(s) aplicados.",
+    "Settings reset to defaults. Your chats are untouched.": "Ajustes restablecidos. Tus chats no se han tocado.",
 }
+
+
+def mock_insights(days: int = 14) -> dict:
+    """get_insights() as the app would answer it, with made-up local numbers for the last 30 days."""
+    from datetime import datetime, timedelta, timezone
+    days = days if days in (7, 14, 30) else 14
+    now = int(time.time())
+    today = datetime.fromtimestamp(now, timezone.utc).date()
+    # tokens (millions), hops, limits, continues for 30 days, oldest first
+    tok_m = [0, 0, 12.4, 38.1, 5.2, 44.9, 27.3, 0, 61.8, 18.6, 33.4, 9.7, 52.2, 41.5,
+             0, 7.9, 66.3, 29.8, 14.1, 48.7, 36.2, 0, 58.4, 21.9, 31.6, 11.2, 72.5, 40.3, 25.7, 63.1]
+    hops_seq = [0, 0, 1, 3, 0, 4, 2, 0, 5, 1, 3, 0, 4, 3, 0, 0, 6, 2, 1, 4, 3, 0, 5, 2, 3, 1, 7, 4, 2, 6]
+    lim_seq = [1, 0, 2, 4, 1, 6, 3, 0, 7, 2, 4, 1, 6, 5, 0, 1, 8, 3, 2, 6, 4, 0, 7, 3, 4, 2, 9, 5, 3, 8]
+    cont_seq = [1, 0, 2, 3, 1, 5, 3, 0, 6, 2, 4, 1, 5, 4, 0, 1, 7, 3, 2, 5, 4, 0, 6, 3, 4, 2, 8, 4, 3, 7]
+
+    daily_out, daily_in = [], []
+    for i in range(30 - days, 30):
+        day = (today - timedelta(days=29 - i)).isoformat()
+        tokens = int(tok_m[i] * 1_000_000)
+        sessions = 0 if tokens == 0 else max(1, round(tok_m[i] / 1.9))
+        rec = {"day": day, "tokens": tokens, "sessions": sessions, "hops": hops_seq[i],
+               "limits": lim_seq[i], "continues": cont_seq[i]}
+        (daily_out if i >= 30 - days else daily_in).append(rec)
+    if not daily_out:
+        daily_out = daily_in[-days:]
+    total = sum(d["tokens"] for d in daily_out)
+    sessions = sum(d["sessions"] for d in daily_out)
+    hops = sum(d["hops"] for d in daily_out)
+    limits = sum(d["limits"] for d in daily_out)
+    conts = sum(d["continues"] for d in daily_out)
+    t_in = int(total * 0.07)
+    t_out = int(total * 0.012)
+    cache_read = int(total * 0.918)
+    cache_write = max(0, total - t_in - t_out - cache_read)
+    first_day = (today - timedelta(days=41)).isoformat()
+    active_days = sum(1 for d in daily_out if d["tokens"] > 0 or d["hops"] > 0)
+    base = max(1, sessions)
+    top_projects = [
+        {"name": "openhop-source", "sessions": max(1, round(base * 0.38)), "tokens": int(total * 0.42), "last_active": now - 600},
+        {"name": "opencode-docs", "sessions": max(1, round(base * 0.24)), "tokens": int(total * 0.24), "last_active": now - 5400},
+        {"name": "hraz-site", "sessions": max(1, round(base * 0.16)), "tokens": int(total * 0.15), "last_active": now - 12600},
+        {"name": "vpn-tests", "sessions": max(1, round(base * 0.12)), "tokens": int(total * 0.11), "last_active": now - 36000},
+        {"name": "notes", "sessions": max(1, round(base * 0.10)), "tokens": int(total * 0.08), "last_active": now - 90000},
+    ]
+    top_models = [
+        {"name": "deepseek-v4.1-flash-free", "provider": "opencode", "sessions": max(1, round(base * 0.56)), "tokens": int(total * 0.61)},
+        {"name": "claude-sonnet-4.5", "provider": "anthropic", "sessions": max(1, round(base * 0.16)), "tokens": int(total * 0.17)},
+        {"name": "gpt-5-mini", "provider": "openai", "sessions": max(1, round(base * 0.11)), "tokens": int(total * 0.10)},
+        {"name": "gemini-2.5-flash", "provider": "google", "sessions": max(1, round(base * 0.10)), "tokens": int(total * 0.07)},
+        {"name": "qwen3-coder", "provider": "openrouter", "sessions": max(1, round(base * 0.07)), "tokens": int(total * 0.05)},
+    ]
+    recent = [
+        {"title": "Fix the download button on the website", "project": "hraz-site", "model": "deepseek-v4.1-flash-free",
+         "tokens": 1_840_000, "updated": now - 480},
+        {"title": "Explain the WARP rotation logs", "project": "openhop-source", "model": "claude-sonnet-4.5",
+         "tokens": 3_420_000, "updated": now - 5400},
+        {"title": "Refactor the settings backup parser", "project": "openhop-source", "model": "deepseek-v4.1-flash-free",
+         "tokens": 5_260_000, "updated": now - 12600},
+        {"title": "Write tests for the Insights dashboard", "project": "openhop-source", "model": "gpt-5-mini",
+         "tokens": 2_910_000, "updated": now - 36000},
+        {"title": "Compare Tor and proxy reconnect timings", "project": "vpn-tests", "model": "gemini-2.5-flash",
+         "tokens": 980_000, "updated": now - 90000},
+        {"title": "Draft the 4.0.0 release notes", "project": "opencode-docs", "model": "deepseek-v4.1-flash-free",
+         "tokens": 4_150_000, "updated": now - 180000},
+    ]
+    return {
+        "ok": True, "days": days, "ranges": [7, 14, 30], "generated": now, "today": today.isoformat(),
+        "opencode": {
+            "ok": True, "sessions": sessions, "projects": 5, "cost": 0.0,
+            "tokens": {"total": total, "input": t_in, "output": t_out, "cache_read": cache_read,
+                       "cache_write": cache_write, "reasoning": int(t_in * 0.12)},
+            "cache_share": round(cache_read / total, 4) if total else 0.0,
+            "all_time": {"sessions": sessions + 412, "projects": 23},
+            "top_projects": top_projects, "top_models": top_models, "recent": recent,
+        },
+        "guard": {
+            "ok": True,
+            "events": {"limit": limits, "hop": hops, "cont": conts, "good": round(hops * 0.8),
+                       "spent": round(limits * 0.72), "rewall": round(hops * 0.65),
+                       "untested": round(hops * 0.45), "pause": 2 if hops else 0},
+            "modes": {"warp": max(0, round(hops * 0.62)), "tor": round(hops * 0.38), "vpn": 0, "custom": 0},
+            "all_time_hops": hops + 214, "first_day": first_day, "active_days": active_days,
+        },
+        "daily": daily_out,
+    }
+
+
+def mock_v4_apis(args) -> str:
+    """JS object members for the v4 APIs: Insights and settings backup & restore."""
+    now = int(time.time())
+    lang = args.lang
+    export = localize({"ok": True, "path": "C:\\Users\\you\\Documents\\HrazCode-settings-backup.json",
+                       "name": "HrazCode-settings-backup.json", "count": 13,
+                       "message": "Backup saved: HrazCode-settings-backup.json"}, lang)
+    changes = [
+        {"key": "theme", "from": args.theme, "to": "light" if args.theme == "dark" else "dark"},
+        {"key": "language", "from": "auto", "to": "es"},
+        {"key": "notify_hops", "from": True, "to": False},
+        {"key": "auto_tor", "from": True, "to": False},
+    ]
+    pick = localize({"ok": True, "path": "C:\\Users\\you\\Documents\\HrazCode-settings-backup.json",
+                     "name": "HrazCode-settings-backup.json",
+                     "meta": {"app_version": "4.0.0", "created": now - 86400, "ignored": 0},
+                     "count": 13, "changes": changes, "message": "4 setting(s) will change."}, lang)
+    apply_ = localize({"ok": True, "applied": [c["key"] for c in changes], "failed": [], "language": "auto",
+                       "theme": args.theme, "ui_lang": lang,
+                       "message": "Backup restored: 4 setting(s) applied."}, lang)
+    reset = localize({"ok": True, "applied": ["close_to_tray", "theme", "language"], "failed": [],
+                      "language": "auto", "theme": "dark", "ui_lang": lang,
+                      "message": "Settings reset to defaults. Your chats are untouched."}, lang)
+    payloads = {d: mock_insights(d) for d in (7, 14, 30)}
+    return ("get_insights: async (days, refresh) => { const p = %s; return p[Number(days)] || p[14]; }, "
+            "export_settings_backup: async () => (%s), pick_settings_backup: async () => (%s), "
+            "apply_settings_backup: async () => (%s), cancel_settings_backup: async () => ({ ok: true }), "
+            "reset_app_settings: async () => (%s)"
+            % (json.dumps(payloads), json.dumps(export), json.dumps(pick), json.dumps(apply_), json.dumps(reset)))
 
 
 def localize(obj, lang: str):
@@ -413,10 +534,10 @@ def main() -> int:
     }
     post = None
     if args.post:
-        post = {"at": int(time.time()), "from": "3.1.0", "to": "3.2.0", "version": "3.2.0",
+        post = {"at": int(time.time()), "from": "3.2.0", "to": "4.0.0", "version": "4.0.0",
                 "ok": True, "passed": 8, "total": 8, "checks": []}
     update = {"ready": bool(args.update), "can_install": True, "available": bool(args.update),
-              "latest": "3.2.1" if args.update else "3.2.0", "current": "3.2.0",
+              "latest": "4.0.1" if args.update else "4.0.0", "current": "4.0.0",
               "error": "", "checked": int(time.time()) - 300, "post": post}
     # Realistic token totals for the TOKEN USAGE card (roughly this PC's real opencode.db numbers).
     tokens = {"ok": True, "total": 530_997_813, "input": 12_343_391, "output": 2_053_878,
@@ -430,11 +551,11 @@ def main() -> int:
         "window.pywebview = { api: new Proxy({ get_state: async () => (%s), "
         "get_app_settings: async () => (%s), get_update_state: async () => (%s), "
         "get_token_stats: async () => (%s), get_notices: async () => (%s), detect_vpns: async () => (%s), "
-        "%s }, "
+        "%s, %s }, "
         "{ get: (o, k) => o[k] || (async () => ({ ok: true, message: 'mock' })) }) };</script>"
         % (json.dumps(view), json.dumps(state), json.dumps(settings),
            json.dumps(update), json.dumps(tokens), json.dumps(localize(mock_notices(args.notices, args.lang), args.lang)),
-           mock_vpns(), mock_rank(args.rank))
+           mock_vpns(), mock_v4_apis(args), mock_rank(args.rank))
     )
     html = html.replace('/*OPENHOP_LANG*/"en"', json.dumps(args.lang), 1)
     html = html.replace('/*HRAZ_THEME*/"dark"', json.dumps(args.theme), 1)
@@ -525,7 +646,7 @@ def mock_notices(kind: str, lang: str = "en") -> dict:
             {"id": "n1", "style": "stripes", "title": "Scheduled work tonight",
              "body": "Between 23:00 and 23:30 HrazCode may rotate slower than usual.", "link": "https://github.com/HrazHub/HrazCode",
              "link_label": "Details", "show": "banner", "dismissible": True},
-            {"id": "n2", "style": "success", "title": "3.2.0 is out", "body": "Signed automatic updates and a maintenance screen, straight from GitHub.",
+            {"id": "n2", "style": "success", "title": "4.0.0 is out", "body": "Insights, a command palette and settings backup & restore, straight from GitHub.",
              "link": "", "link_label": "", "show": "banner", "dismissible": True},
             {"id": "n3", "style": "danger", "title": "OpenCode is down for everyone",
              "body": "It isn't HrazCode: opencode.ai itself isn't answering. Nothing to do on your side.",

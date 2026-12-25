@@ -293,28 +293,12 @@ def free_service_port(port: int = 42914) -> int:
 
 
 def clear_opencode_free_limit() -> int:
-    """Delete client-side free-limit and go-upsell lockout rows from drafts.sqlite."""
-    candidates = [
-        Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "ai.opencode.desktop" / "drafts.sqlite",
-        Path.home() / ".config" / "ai.opencode.desktop" / "drafts.sqlite",
-    ]
-    deleted = 0
-    import sqlite3
-    for db_path in candidates:
-        if not db_path.is_file():
-            continue
-        try:
-            conn = sqlite3.connect(str(db_path), timeout=3.0)
-            cur = conn.cursor()
-            cur.execute("DELETE FROM state WHERE key IN ('free-limit', 'go-upsell')")
-            deleted += cur.rowcount
-            cur.execute("DELETE FROM state WHERE key LIKE '%free%limit%'")
-            deleted += cur.rowcount
-            conn.commit()
-            conn.close()
-        except Exception:
-            pass
-    return deleted
+    """Delete client-side free-limit and go-upsell lockout rows (drafts.sqlite and the native app's store)."""
+    try:
+        import auto_resume
+        return auto_resume.clear_opencode_free_limit()
+    except Exception:
+        return 0
 
 
 def _task_exists(task_name: str) -> bool:
@@ -391,6 +375,9 @@ def _read_db_stats() -> dict[str, int]:
 # sessions (parent_id set) are included: their tokens were really processed too, and excluding them
 # would make the total smaller than what OpenCode actually did.
 TOKEN_STATS_CACHE_SECONDS = 60.0
+# Insights dashboard: local-only summary of OpenCode's database + HrazCode's guard counters. Cached so
+# reopening the panel (or switching 7/14/30 days) is instant; the UI also asks for a fresh copy on demand.
+INSIGHTS_CACHE_SECONDS = 45.0
 
 
 def _read_token_stats(db_path: Path | str | None = None) -> dict:
@@ -1440,6 +1427,9 @@ class AvatarControlApi:
         self._state_lock = threading.Lock()
         self._token_cache: tuple[float, dict] | None = None
         self._token_lock = threading.Lock()
+        self._insights_cache: dict[int, tuple[float, dict]] = {}
+        self._insights_lock = threading.Lock()
+        self._pending_backup: dict | None = None   # validated backup waiting for the user's confirm
         threading.Thread(target=self._startup_sync, daemon=True).start()
         self._refresh_egress_async(force=True)
         self._refresh_probe_async(force=True)
@@ -1574,6 +1564,180 @@ class AvatarControlApi:
         except KeyError:
             return {"ok": False, "message": L(f"Unknown setting: {key}", f"Ajuste desconocido: {key}")}
 
+    # ---- settings backup & restore (only user preferences; never paths, tokens or proxies) ----
+    def export_settings_backup(self) -> dict:
+        """Save every user preference to a JSON file the user picks with the native save dialog."""
+        try:
+            import settings_backup
+            from openhop_tray import autostart_enabled, load_settings
+            try:
+                import webview
+                win = self._window or (webview.windows[0] if webview.windows else None)
+            except Exception:
+                win = None
+            if not win:
+                return {"ok": False, "cancelled": True, "message": ""}
+            try:
+                res = win.create_file_dialog(
+                    webview.FileDialog.SAVE, directory=str(Path.home() / "Documents"),
+                    save_filename="HrazCode-settings-backup.json",
+                    file_types=(L("HrazCode backup (*.json)", "Copia de HrazCode (*.json)"),))
+            except Exception as exc:
+                return {"ok": False, "message": L(f"Couldn't open the save dialog: {exc}",
+                                                  f"No se pudo abrir el diálogo de guardado: {exc}")}
+            path_text = (res[0] if isinstance(res, (list, tuple)) and res else res) or ""
+            if not path_text:
+                return {"ok": False, "cancelled": True, "message": ""}
+            path = Path(str(path_text))
+            if not path.suffix:
+                path = path.with_suffix(".json")
+            current = load_settings()
+            current["start_with_windows"] = autostart_enabled()
+            text = settings_backup.backup_to_json(current)
+            tmp = path.with_name(path.name + ".tmp")
+            tmp.write_text(text, encoding="utf-8")
+            os.replace(tmp, path)
+            return {"ok": True, "path": str(path), "name": path.name,
+                    "count": len(settings_backup.BACKUP_KEYS),
+                    "message": L(f"Backup saved: {path.name}", f"Copia guardada: {path.name}")}
+        except Exception as exc:
+            return {"ok": False, "message": L(f"Couldn't save the backup: {exc}",
+                                              f"No se pudo guardar la copia: {exc}")}
+
+    def pick_settings_backup(self) -> dict:
+        """Pick and validate a backup file. Nothing changes until apply_settings_backup() is called."""
+        self._pending_backup = None
+        try:
+            import settings_backup
+            from openhop_tray import autostart_enabled, load_settings
+            try:
+                import webview
+                win = self._window or (webview.windows[0] if webview.windows else None)
+            except Exception:
+                win = None
+            if not win:
+                return {"ok": False, "cancelled": True, "message": ""}
+            try:
+                res = win.create_file_dialog(
+                    webview.FileDialog.OPEN, directory=str(Path.home() / "Documents"),
+                    file_types=(L("HrazCode backup (*.json)", "Copia de HrazCode (*.json)"),
+                                L("All files (*.*)", "Todos los archivos (*.*)")))
+            except Exception as exc:
+                return {"ok": False, "message": L(f"Couldn't open the file dialog: {exc}",
+                                                  f"No se pudo abrir el diálogo de archivos: {exc}")}
+            path_text = (res[0] if isinstance(res, (list, tuple)) and res else res) or ""
+            if not path_text:
+                return {"ok": False, "cancelled": True, "message": ""}
+            path = Path(str(path_text))
+            try:
+                if path.stat().st_size > settings_backup.MAX_BACKUP_BYTES:
+                    raise settings_backup.BackupError("too_big")
+                with path.open("rb") as fh:
+                    raw = fh.read(settings_backup.MAX_BACKUP_BYTES + 1)
+            except settings_backup.BackupError:
+                raise
+            except OSError as exc:
+                return {"ok": False, "code": "read", "message": L(f"Couldn't read that file: {exc}",
+                                                                  f"No se pudo leer ese archivo: {exc}")}
+            parsed = settings_backup.parse_backup(raw)
+            current = load_settings()
+            current["start_with_windows"] = autostart_enabled()
+            changes = settings_backup.diff_settings(current, parsed["settings"])
+            self._pending_backup = {"path": str(path), "name": path.name, "settings": parsed["settings"]}
+            n = len(changes)
+            if n == 0:
+                msg = L("Your settings already match that backup.", "Tus ajustes ya coinciden con esa copia.")
+            else:
+                msg = L(f"{n} setting(s) will change.", f"Cambiarán {n} ajuste(s).")
+            return {"ok": True, "path": str(path), "name": path.name, "meta": parsed["meta"],
+                    "count": len(parsed["settings"]), "changes": changes, "message": msg}
+        except settings_backup.BackupError as exc:
+            code, detail = exc.code, exc.detail
+            msgs = {
+                "too_big": L("That file is too big to be a HrazCode backup.",
+                             "Ese archivo es demasiado grande para ser una copia de HrazCode."),
+                "bad_json": L("That file isn't valid JSON.", "Ese archivo no es un JSON válido."),
+                "unsupported": L("That backup was made by a newer version of HrazCode.",
+                                 "Esa copia se hizo con una versión más nueva de HrazCode."),
+                "empty": L("That backup has no settings to restore.", "Esa copia no tiene ajustes para restaurar."),
+                "bad_value": L(f"That backup has an invalid value for '{detail}'.",
+                               f"Esa copia tiene un valor no válido para '{detail}'."),
+            }
+            return {"ok": False, "code": code, "detail": detail,
+                    "message": msgs.get(code, L("That file isn't a HrazCode settings backup.",
+                                                "Ese archivo no es una copia de ajustes de HrazCode."))}
+        except Exception as exc:
+            return {"ok": False, "code": "error", "message": L(f"Couldn't open that backup: {exc}",
+                                                               f"No se pudo abrir esa copia: {exc}")}
+
+    def apply_settings_backup(self) -> dict:
+        """Apply the settings from the backup chosen with pick_settings_backup()."""
+        try:
+            import settings_backup
+            from openhop_tray import load_settings
+            pending = self._pending_backup
+            if not pending:
+                return {"ok": False, "code": "no_backup", "message": L("Choose a backup file first.",
+                                                                        "Elige primero un archivo de copia.")}
+            wanted = pending.get("settings") or {}
+            applied: list[str] = []
+            failed: list[str] = []
+            for key in settings_backup.BACKUP_KEYS:
+                if key not in wanted:
+                    continue
+                res = self.set_app_setting(key, wanted[key])
+                if res.get("ok"):
+                    applied.append(key)
+                else:
+                    failed.append(key)
+            self._pending_backup = None
+            self._state_cache = None  # the next poll builds every text in the restored language
+            cur = load_settings()
+            if failed:
+                msg = L(f"Restored {len(applied)} setting(s). Couldn't change: {', '.join(failed)}.",
+                        f"Restaurados {len(applied)} ajuste(s). No se pudieron cambiar: {', '.join(failed)}.")
+            else:
+                msg = L(f"Backup restored: {len(applied)} setting(s) applied.",
+                        f"Copia restaurada: {len(applied)} ajuste(s) aplicados.")
+            return {"ok": not failed, "applied": applied, "failed": failed,
+                    "language": cur.get("language", "auto"), "theme": cur.get("theme", "dark"),
+                    "ui_lang": ui_lang(), "message": msg}
+        except Exception as exc:
+            return {"ok": False, "message": L(f"Couldn't restore the backup: {exc}",
+                                              f"No se pudo restaurar la copia: {exc}")}
+
+    def cancel_settings_backup(self) -> dict:
+        self._pending_backup = None
+        return {"ok": True}
+
+    def reset_app_settings(self) -> dict:
+        """Put every user preference (the same keys a backup carries) back to its default."""
+        try:
+            import settings_backup
+            from openhop_tray import DEFAULT_SETTINGS, load_settings
+            applied: list[str] = []
+            failed: list[str] = []
+            for key in settings_backup.BACKUP_KEYS:
+                res = self.set_app_setting(key, DEFAULT_SETTINGS[key])
+                if res.get("ok"):
+                    applied.append(key)
+                else:
+                    failed.append(key)
+            self._state_cache = None
+            cur = load_settings()
+            if failed:
+                msg = L(f"Reset {len(applied)} setting(s). Couldn't change: {', '.join(failed)}.",
+                        f"Restablecidos {len(applied)} ajuste(s). No se pudieron cambiar: {', '.join(failed)}.")
+            else:
+                msg = L("Settings reset to defaults. Your chats are untouched.",
+                        "Ajustes restablecidos. Tus chats no se han tocado.")
+            return {"ok": not failed, "applied": applied, "failed": failed,
+                    "language": cur.get("language", "auto"), "theme": cur.get("theme", "dark"),
+                    "ui_lang": ui_lang(), "message": msg}
+        except Exception as exc:
+            return {"ok": False, "message": L(f"Couldn't reset the settings: {exc}",
+                                              f"No se pudieron restablecer los ajustes: {exc}")}
+
     def _sync_desktop_brand(self, want: bool) -> dict:
         try:
             import desktop_brand
@@ -1581,6 +1745,11 @@ class AvatarControlApi:
             if not st.get("installed"):
                 return {"ok": True, "message": L("Saved. OpenCode Desktop isn't installed, so there's nothing to change.",
                                                  "Guardado. OpenCode Desktop no está instalado, así que no hay nada que cambiar.")}
+            if st.get("native"):
+                return {"ok": True, "message": L("Saved. This OpenCode Desktop version has its own window, so HrazCode "
+                                                 "leaves its files alone. Protection still works.",
+                                                 "Guardado. Esta versión de OpenCode Desktop usa su propia ventana, así que "
+                                                 "HrazCode no toca sus archivos. La protección sigue funcionando.")}
             ok, msg = desktop_brand.apply() if want else desktop_brand.restore()
             if not ok and st.get("running"):
                 msg = L("Saved. Close OpenCode Desktop and HrazCode will " +
@@ -1601,6 +1770,11 @@ class AvatarControlApi:
             if not st.get("installed"):
                 return {"ok": True, "message": L("Saved. OpenCode Desktop isn't installed, so there's nothing to change.",
                                                  "Guardado. OpenCode Desktop no está instalado, así que no hay nada que cambiar.")}
+            if st.get("native"):
+                return {"ok": True, "message": L("Saved. This OpenCode Desktop version has its own window, so the extras "
+                                                 "don't apply. Protection still works.",
+                                                 "Guardado. Esta versión de OpenCode Desktop usa su propia ventana, así que "
+                                                 "los extras no se aplican. La protección sigue funcionando.")}
             if st.get("running"):
                 return {"ok": True, "message": L("Saved. Close OpenCode Desktop and HrazCode will change it within "
                                                  "a couple of minutes.",
@@ -1637,6 +1811,13 @@ class AvatarControlApi:
             if not st.get("installed"):
                 return {"ok": True, "message": L("Saved. OpenCode Desktop isn't installed, so there's nothing to change.",
                                                  "Guardado. OpenCode Desktop no está instalado, así que no hay nada que cambiar.")}
+            if st.get("native"):
+                return {"ok": True, "message": L("Saved. This OpenCode Desktop version shows its own limit card inside "
+                                                 "the chat; HrazCode can't hide it, but auto-continue and IP changes "
+                                                 "still work.",
+                                                 "Guardado. Esta versión de OpenCode Desktop muestra su propio aviso de "
+                                                 "límite dentro del chat; HrazCode no puede ocultarlo, pero el "
+                                                 "'continue' automático y los cambios de IP siguen funcionando.")}
             if not st.get("banner_supported"):
                 return {"ok": True, "message": L("Saved. This OpenCode version doesn't show that card.",
                                                  "Guardado. Esta versión de OpenCode no muestra ese aviso.")}
@@ -2255,6 +2436,36 @@ class AvatarControlApi:
         with self._token_lock:
             self._token_cache = (time.time(), stats)
         return stats
+
+    def get_insights(self, days: int = 14, refresh: bool = False) -> dict:
+        """Local-only activity summary for the Insights dashboard, cached for a few seconds.
+
+        Reads OpenCode's database (read-only) and HrazCode's guard counters. Nothing is uploaded and
+        get_state() never calls it, so the 3-second status poll stays cheap. `refresh=True` skips the cache.
+        """
+        try:
+            import insights as _insights
+            span = _insights.normalize_days(days)
+            if not refresh:
+                with self._insights_lock:
+                    cached = self._insights_cache.get(span)
+                    if cached and time.time() - cached[0] < INSIGHTS_CACHE_SECONDS:
+                        return cached[1]
+            data = _insights.build_insights(span)
+            with self._insights_lock:
+                self._insights_cache[span] = (time.time(), data)
+            return data
+        except Exception as exc:
+            append_log(DEST_DIR / "logs" / "insights.log", f"insights failed: {exc!r}")
+            return {"ok": False, "days": 14, "ranges": [7, 14, 30], "generated": int(time.time()), "today": "",
+                    "opencode": {"ok": False, "sessions": 0, "projects": 0, "cost": 0.0, "cache_share": 0.0,
+                                 "tokens": {"total": 0, "input": 0, "output": 0, "cache_read": 0, "cache_write": 0,
+                                            "reasoning": 0},
+                                 "all_time": {"sessions": 0, "projects": 0},
+                                 "top_projects": [], "top_models": [], "recent": []},
+                    "guard": {"ok": False, "events": {}, "modes": {}, "all_time_hops": 0, "first_day": "",
+                              "active_days": 0},
+                    "daily": []}
 
     def fix_everything(self) -> dict:
         """Run every one-click fix the health check suggests, most serious first; plain summary back."""
@@ -4113,7 +4324,8 @@ class AvatarControlApi:
         return {"ok": True, "message": L("Used-IP list cleared.", "Lista de IPs usadas borrada.")}
 
     def _brand_pending_cached(self) -> bool:
-        """desktop_brand.pending(), checked at most once a minute (it reads OpenCode's app.asar header)."""
+        """desktop_brand.pending(), checked at most once a minute (it reads the Electron app.asar header; always
+        False for the native OpenCode Desktop 2.6+, which HrazCode never patches)."""
         now = time.time()
         cached = getattr(self, "_brand_pending", None)
         if cached and now - cached[0] < 60:
@@ -4130,21 +4342,24 @@ class AvatarControlApi:
         """Close OpenCode Desktop, put HrazCode's changes in (desktop_brand.sync) and open it again, protected.
 
         The chats live in OpenCode's own database, so closing the window keeps them. A polite close first (like the
-        X button), then a forced one for anything still open after a few seconds.
+        X button), then a forced one for anything still open after a few seconds. The native OpenCode Desktop
+        (2.6+) has no Electron archive to patch: it is only closed and opened again.
         """
         try:
             import psutil
             import desktop_brand
-            d = desktop_brand.desktop_dir()
-            if not d:
+            target = find_opencode_desktop()
+            if not target:
                 return {"ok": False, "message": L("OpenCode Desktop isn't installed.", "OpenCode Desktop no está instalado.")}
-            exe = str(d / "OpenCode.exe").lower()
+            native = desktop_brand.is_native_desktop(target)
+            exe = str(target).lower()
+            name = Path(target).name.lower()
 
             def procs() -> list:
                 out = []
                 for p in psutil.process_iter(["name", "exe"]):
                     try:
-                        if (p.info.get("name") or "").lower() == "opencode.exe" and (p.info.get("exe") or "").lower() == exe:
+                        if (p.info.get("name") or "").lower() == name and (p.info.get("exe") or "").lower() == exe:
                             out.append(p)
                     except Exception:
                         pass
@@ -4171,12 +4386,16 @@ class AvatarControlApi:
                                                   "within a couple of minutes.",
                                                   "OpenCode no se ha cerrado. Ciérralo tú y HrazCode termina en un "
                                                   "par de minutos.")}
-            desktop_brand.sync()
+            if not native:
+                desktop_brand.sync()
             self._brand_pending = None
-            still = desktop_brand.status()
+            still = {} if native else desktop_brand.status()
             res = self.launch_desktop()
             if not res.get("ok"):
                 return res
+            if native:
+                return {"ok": True, "message": L("Done. OpenCode is opening again.",
+                                                 "Hecho. OpenCode se está abriendo otra vez.")}
             if still.get("extras") is False and desktop_brand.extras_setting_enabled():
                 return {"ok": True, "message": L("OpenCode is opening again, but HrazCode couldn't add its changes. "
                                                  "Use Report a problem so we can look at it.",
@@ -4191,8 +4410,8 @@ class AvatarControlApi:
         """Put the genuine OpenCode back on the opencode:// protocol and report the result."""
         desktop = find_opencode_desktop()
         if not desktop:
-            return {"ok": False, "message": L("OpenCode Desktop isn't installed (OpenCode.exe not found).",
-                                              "OpenCode Desktop no está instalado (no se encuentra OpenCode.exe).")}
+            return {"ok": False, "message": L("OpenCode Desktop isn't installed.",
+                                              "OpenCode Desktop no está instalado.")}
         if not ensure_opencode_protocol(desktop):
             return {"ok": False, "message": L("Couldn't repair the opencode:// link. Try Install / Repair.",
                                               "No se pudo reparar el enlace opencode://. Prueba Instalar / Reparar.")}
@@ -4202,8 +4421,8 @@ class AvatarControlApi:
     def launch_desktop(self) -> dict:
         desktop = find_opencode_desktop()
         if not desktop:
-            return {"ok": False, "message": L("OpenCode Desktop isn't installed (OpenCode.exe not found).",
-                                              "OpenCode Desktop no está instalado (no se encuentra OpenCode.exe).")}
+            return {"ok": False, "message": L("OpenCode Desktop isn't installed.",
+                                              "OpenCode Desktop no está instalado.")}
         # opencode:// links used to open the rebranded Electron build; keep them on genuine OpenCode.
         ensure_opencode_protocol(desktop)
 
@@ -4245,6 +4464,19 @@ class AvatarControlApi:
         env["HTTPS_PROXY"] = proxy_url
         env["HTTP_PROXY"] = proxy_url
         env["NO_PROXY"] = "127.0.0.1,localhost,::1"
+        import desktop_brand
+        if desktop_brand.is_native_desktop(desktop):
+            # OpenCode Desktop 2.6+ is a native app (no Electron switches): the proxy reaches its engine through
+            # the environment and through service.json (wired above). The old --proxy-server flags would be junk.
+            try:
+                flags = getattr(subprocess, "DETACHED_PROCESS", 0x00000008) if sys.platform == "win32" else 0
+                subprocess.Popen([desktop], env=env, cwd=str(Path.home()), creationflags=flags,
+                                 close_fds=(sys.platform != "win32"))
+            except Exception as exc:
+                return {"ok": False, "message": L(f"Couldn't open OpenCode Desktop: {exc}",
+                                                  f"No se pudo abrir OpenCode Desktop: {exc}")}
+            return {"ok": True, "message": L("OpenCode Desktop is opening, already protected.",
+                                             "OpenCode Desktop se está abriendo, ya protegido.")}
         args_str = f"--proxy-server={proxy_url} --proxy-bypass-list=127.0.0.1;localhost;::1;*.local"
         launched = False
         if sys.platform == "win32" and hasattr(os, "startfile"):

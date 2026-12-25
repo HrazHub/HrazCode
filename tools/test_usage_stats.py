@@ -114,7 +114,7 @@ class H(BaseHTTPRequestHandler):
 srv = HTTPServer(("127.0.0.1", 0), H)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 import os  # noqa: E402
-os.environ["OPENHOP_USAGE_URL"] = f"http://127.0.0.1:{srv.server_address[1]}/api/usage/day"
+os.environ["HRAZCODE_USAGE_URL"] = f"http://127.0.0.1:{srv.server_address[1]}/api/usage/day"
 
 check("today is never sent", u.send_pending(now=T1, path=f, db=db) == 0 and not got)
 status["code"] = 503
@@ -122,7 +122,7 @@ check("site busy: nothing marked as sent", u.send_pending(now=NEXT, path=f, db=d
 got.clear()
 status["code"] = 200
 check("the finished day is sent", u.send_pending(now=NEXT, path=f, db=db) == 1 and len(got) == 1)
-check("sent with the app User-Agent", (got[0]["ua"] or "").startswith("openhop/"), got[0]["ua"])
+check("sent with the app User-Agent", (got[0]["ua"] or "").startswith("HrazCode/"), got[0]["ua"])
 check("body is the summary", got[0]["body"]["day"] == "2026-11-24" and got[0]["body"]["h"]["hop"][3] == 3)
 check("sent only once", u.send_pending(now=NEXT, path=f, db=db) == 0 and len(got) == 1)
 
