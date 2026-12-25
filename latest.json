@@ -1,7 +1,7 @@
 {
-  "version": "3.2.0",
-  "url": "https://github.com/HrazHub/HrazCode/releases/download/v3.2.0/HrazCode.exe",
-  "sha256": "467ff0f2ebf6c479c7f403523ca6a90d360559a1da3d4d8a853fe23049cfe153",
-  "size": 17816354,
-  "sig": "4d8c0f50d232ce49f73c30449b737be15ff951a82985354ec81e59ebb64dd8cba0a7a6f75e79a6cd20914ee5b45331f6d409c1cefb218bae518e4c4e072a7802"
+  "version": "4.0.0",
+  "url": "https://github.com/HrazHub/HrazCode/releases/download/v4.0.0/HrazCode.exe",
+  "sha256": "a226a99fe0c0af659dc6bf068d407bfcd6f658daed1e4b5c9c13f94c7e9f7378",
+  "size": 17911067,
+  "sig": "a97482d940778cc17b97da7565717b7792d8f0102e9385b969acdd30798e9cab2182768ba6e025862d49b4bffac34d698b28aaf7a28aead2dfae5c2cf4a32601"
 }
