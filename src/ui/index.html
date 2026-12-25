@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>HrazCode v4.0.0</title>
+<title>HrazCode v4.1.0</title>
 <style>
   /* ==========================================================================
      HrazCode 3.1 — "Control Deck" interface
@@ -3130,6 +3130,371 @@
   .health-progress.indeterminate .hp-fill { width: 30% !important; animation: hpSlide 1.4s ease-in-out infinite; }
   @keyframes hpSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(360%); } }
 
+  /* ==========================================================================
+     CHRISTMAS EDITION (v4.1) — decoration only
+     None of these layers take pointer events or change the deck's behavior.
+     ========================================================================== */
+
+  /* ---------- Falling snow (background + sparse foreground) ---------- */
+  .xmas-snow {
+    --snow-1: rgba(255, 255, 255, 0.92);
+    --snow-2: rgba(226, 242, 255, 0.75);
+    --snow-3: rgba(255, 255, 255, 0.80);
+    --snow-4: rgba(226, 242, 255, 0.62);
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+    contain: strict;
+  }
+  html[data-theme="light"] .xmas-snow {
+    --snow-1: rgba(78, 124, 190, 0.68);
+    --snow-2: rgba(108, 150, 208, 0.52);
+    --snow-3: rgba(68, 114, 180, 0.58);
+    --snow-4: rgba(118, 158, 214, 0.46);
+  }
+  .xmas-snow::before,
+  .xmas-snow::after {
+    content: "";
+    position: absolute;
+    inset: -260px 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .xmas-snow::before {
+    --snow-h: 260px;
+    background-image:
+      radial-gradient(2.2px 2.2px at 28px 34px, var(--snow-1) 50%, transparent 54%),
+      radial-gradient(1.5px 1.5px at 126px 88px, var(--snow-2) 50%, transparent 54%),
+      radial-gradient(2.8px 2.8px at 214px 26px, var(--snow-3) 50%, transparent 54%),
+      radial-gradient(1.7px 1.7px at 72px 168px, var(--snow-2) 50%, transparent 54%),
+      radial-gradient(2.1px 2.1px at 258px 204px, var(--snow-1) 50%, transparent 54%),
+      radial-gradient(1.4px 1.4px at 182px 142px, var(--snow-4) 50%, transparent 54%),
+      radial-gradient(2.4px 2.4px at 332px 118px, var(--snow-3) 50%, transparent 54%),
+      radial-gradient(1.6px 1.6px at 306px 238px, var(--snow-4) 50%, transparent 54%);
+    background-size: 360px 260px;
+    animation: xmasSnow 24s linear infinite;
+    opacity: 0.72;
+  }
+  .xmas-snow::after {
+    --snow-h: 180px;
+    background-image:
+      radial-gradient(1.4px 1.4px at 44px 22px, var(--snow-2) 50%, transparent 54%),
+      radial-gradient(1.9px 1.9px at 132px 74px, var(--snow-1) 50%, transparent 54%),
+      radial-gradient(1.3px 1.3px at 206px 136px, var(--snow-3) 50%, transparent 54%),
+      radial-gradient(1.6px 1.6px at 86px 158px, var(--snow-4) 50%, transparent 54%);
+    background-size: 250px 180px;
+    animation: xmasSnow 16s linear infinite;
+    opacity: 0.58;
+  }
+  @keyframes xmasSnow {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(0, var(--snow-h, 260px), 0); }
+  }
+  .xmas-snow.front {
+    z-index: 25;
+    --snow-1: rgba(255, 255, 255, 0.62);
+    --snow-2: rgba(226, 242, 255, 0.48);
+    --snow-3: rgba(255, 255, 255, 0.55);
+    --snow-4: rgba(226, 242, 255, 0.42);
+  }
+  html[data-theme="light"] .xmas-snow.front {
+    --snow-1: rgba(255, 255, 255, 0.86);
+    --snow-2: rgba(255, 255, 255, 0.70);
+    --snow-3: rgba(255, 255, 255, 0.80);
+    --snow-4: rgba(255, 255, 255, 0.62);
+  }
+  .xmas-snow.front::before {
+    --snow-h: 380px;
+    background-image:
+      radial-gradient(3.6px 3.6px at 46px 70px, var(--snow-1) 50%, transparent 56%),
+      radial-gradient(2.5px 2.5px at 294px 182px, var(--snow-2) 50%, transparent 56%),
+      radial-gradient(4.2px 4.2px at 418px 318px, var(--snow-3) 50%, transparent 56%),
+      radial-gradient(2.2px 2.2px at 162px 286px, var(--snow-4) 50%, transparent 56%);
+    background-size: 520px 380px;
+    animation: xmasSnow 34s linear infinite;
+    opacity: 0.7;
+  }
+  .xmas-snow.front::after { display: none; }
+
+  /* ---------- String lights under the title bar ---------- */
+  .xmas-lights {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -8px;
+    height: 9px;
+    z-index: 45;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 0 8px;
+    pointer-events: none;
+  }
+  .xmas-lights::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, rgba(2, 6, 12, 0.95) 2%, rgba(2, 6, 12, 0.95) 98%, transparent);
+  }
+  html[data-theme="light"] .xmas-lights::before {
+    background: linear-gradient(90deg, transparent, rgba(30, 52, 84, 0.6) 2%, rgba(30, 52, 84, 0.6) 98%, transparent);
+  }
+  .xmas-lights i {
+    --c: #ff5b6a;
+    --hi: #ffd4d8;
+    --glow: rgba(255, 91, 106, 0.7);
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    width: 6px;
+    height: 8.5px;
+    margin-top: calc(var(--drop, 0px) + 0.5px);
+    border-radius: 44% 44% 56% 56% / 36% 36% 68% 68%;
+    background: radial-gradient(circle at 36% 28%, #fff 0 9%, var(--hi) 25%, var(--c) 68%, rgba(20, 8, 14, 0.55) 100%);
+    box-shadow: 0 0 8px 1px var(--glow), 0 0 2px var(--c);
+    animation: xmasTwinkle 2.4s var(--ease-in-out) infinite;
+    animation-delay: calc(var(--i, 0) * -0.31s);
+  }
+  .xmas-lights i::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    width: 3px;
+    height: 2.5px;
+    margin-left: -1.5px;
+    border-radius: 1px 1px 0 0;
+    background: #1a2433;
+  }
+  html[data-theme="light"] .xmas-lights i::before { background: #53657f; }
+  .xmas-lights i.c0 { --c: #ff586a; --hi: #ffd4d8; --glow: rgba(255, 88, 106, 0.72); }
+  .xmas-lights i.c1 { --c: #ffc83d; --hi: #fff1b8; --glow: rgba(255, 200, 61, 0.68); }
+  .xmas-lights i.c2 { --c: #3ee6a4; --hi: #d5ffec; --glow: rgba(62, 230, 164, 0.64); }
+  .xmas-lights i.c3 { --c: #5fdcff; --hi: #ddf9ff; --glow: rgba(95, 220, 255, 0.68); }
+  @keyframes xmasTwinkle {
+    0%, 100% { opacity: 1; filter: brightness(1.08); }
+    50% { opacity: 0.58; filter: brightness(0.86); }
+  }
+
+  /* ---------- Santa hat on the HrazCode mark + festive version pill ---------- */
+  .brand-mark {
+    position: relative;
+    display: block;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .brand-mark .logo { width: 28px; height: 28px; }
+  .santa-hat {
+    position: absolute;
+    top: -7px;
+    right: -10px;
+    width: 26px;
+    height: 20px;
+    z-index: 3;
+    transform: rotate(8deg);
+    transform-origin: 60% 90%;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  }
+  html[data-theme="light"] .santa-hat { filter: drop-shadow(0 2px 3px rgba(24, 48, 92, 0.25)); }
+  #appVersion {
+    color: #ffe2a6;
+    border-color: rgba(255, 196, 84, 0.55);
+    background: linear-gradient(180deg, rgba(255, 88, 106, 0.22), rgba(255, 196, 84, 0.12));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 12px rgba(255, 196, 84, 0.10);
+  }
+  #appVersion::before {
+    content: "✦";
+    margin-right: 4px;
+    font-size: 8px;
+    color: #ffd15c;
+    vertical-align: 1px;
+  }
+  button#appVersion:hover:not(:disabled) {
+    color: #fff7e0;
+    border-color: #ffd15c;
+    background: linear-gradient(180deg, rgba(255, 88, 106, 0.32), rgba(255, 196, 84, 0.20));
+  }
+  html[data-theme="light"] #appVersion {
+    color: #8f3a12;
+    border-color: rgba(214, 100, 30, 0.45);
+    background: linear-gradient(180deg, rgba(255, 196, 84, 0.34), rgba(255, 88, 106, 0.12));
+  }
+  html[data-theme="light"] button#appVersion:hover:not(:disabled) {
+    color: #5b1e08;
+    border-color: #c96b13;
+    background: linear-gradient(180deg, rgba(255, 196, 84, 0.5), rgba(255, 88, 106, 0.18));
+  }
+  html[data-theme="light"] button.ver:hover:not(:disabled) { color: #5b1e08; }
+
+  /* ---------- Holly on the rail + festive active marker ---------- */
+  .rail-holly {
+    width: 30px;
+    height: 19px;
+    display: block;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
+  }
+  html[data-theme="light"] .rail-holly { filter: drop-shadow(0 2px 3px rgba(24, 48, 92, 0.18)); }
+  .rail-head { margin-bottom: 10px; }
+  .rail-code { color: var(--amber-text); letter-spacing: 1.4px; }
+  .rail-btn.active::after {
+    background: linear-gradient(180deg, #ffd15c, #ff5b6a 52%, #3ee6a4);
+    box-shadow: 0 0 12px rgba(255, 196, 84, 0.55);
+  }
+
+  /* ---------- Christmas scene in the deck header (replaces the radar) ---------- */
+  .xmas-scene {
+    position: relative;
+    width: 196px;
+    height: 108px;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+  .xmas-scene::before {
+    content: "";
+    position: absolute;
+    inset: -24px -20px -10px -20px;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 52% 48% at 50% 62%, rgba(62, 230, 164, 0.16), transparent 72%),
+      radial-gradient(circle at 50% 24%, rgba(255, 200, 61, 0.22), transparent 42%);
+    filter: blur(3px);
+    animation: xmasHalo 5.5s var(--ease-in-out) infinite;
+    pointer-events: none;
+  }
+  html[data-theme="light"] .xmas-scene::before {
+    background:
+      radial-gradient(ellipse 52% 48% at 50% 62%, rgba(18, 166, 110, 0.14), transparent 72%),
+      radial-gradient(circle at 50% 24%, rgba(227, 154, 6, 0.18), transparent 42%);
+  }
+  @keyframes xmasHalo {
+    0%, 100% { opacity: 0.82; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.04); }
+  }
+  .xmas-tree {
+    position: absolute;
+    left: 50%;
+    bottom: -8px;
+    z-index: 1;
+    width: 184px;
+    height: 138px;
+    transform: translateX(-50%);
+    overflow: visible;
+    filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.35));
+  }
+  html[data-theme="light"] .xmas-tree { filter: drop-shadow(0 10px 14px rgba(24, 48, 92, 0.20)); }
+  .xmas-scene .xb1 { animation: xmasTwinkle 2.6s var(--ease-in-out) infinite; }
+  .xmas-scene .xb2 { animation: xmasTwinkle 2.6s var(--ease-in-out) -0.9s infinite; }
+  .xmas-scene .xb3 { animation: xmasTwinkle 2.6s var(--ease-in-out) -1.7s infinite; }
+  .xmas-scene .x-star {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: xmasStar 3.8s var(--ease-in-out) infinite;
+  }
+  @keyframes xmasStar {
+    0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    50% { transform: scale(1.08) rotate(4deg); opacity: 0.9; }
+  }
+  .xmas-scene .x-glint { animation: xmasTwinkle 3.4s var(--ease-in-out) infinite; }
+
+  /* ---------- "Merry Christmas" chip beside the deck kicker ---------- */
+  .xmas-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 2px;
+    padding: 3px 9px 2px 7px;
+    font-family: var(--display);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    line-height: 1.25;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #ffe3a8;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 196, 84, 0.45);
+    background: linear-gradient(180deg, rgba(255, 88, 106, 0.22), rgba(46, 184, 114, 0.16));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 14px rgba(255, 196, 84, 0.10);
+  }
+  .xmas-chip svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    color: #58e3a2;
+    filter: drop-shadow(0 0 4px rgba(62, 230, 164, 0.45));
+  }
+  html[data-theme="light"] .xmas-chip {
+    color: #8a2f12;
+    border-color: rgba(199, 82, 24, 0.35);
+    background: linear-gradient(180deg, rgba(255, 196, 84, 0.34), rgba(62, 230, 164, 0.16));
+  }
+  html[data-theme="light"] .xmas-chip svg { color: #0f8a5b; filter: none; }
+
+  /* ---------- Festive release banner + changelog ---------- */
+  .release-banner.xmas-release {
+    border-color: rgba(255, 196, 84, 0.42);
+    background:
+      linear-gradient(100deg, rgba(255, 91, 106, 0.15), transparent 44%),
+      linear-gradient(260deg, rgba(62, 230, 164, 0.13), transparent 46%),
+      var(--inset-2);
+  }
+  .release-banner.xmas-release::after {
+    background: radial-gradient(circle, rgba(255, 196, 84, 0.20), transparent 68%);
+  }
+  .release-banner.xmas-release .release-badge {
+    color: #3a0b12;
+    background: linear-gradient(180deg, #ffd66b, #ff9a5c 55%, #ff5c6c);
+    box-shadow: 0 6px 16px rgba(255, 92, 108, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  html[data-theme="light"] .release-banner.xmas-release .release-badge { color: #3a0b12; }
+  .changelog-head {
+    background:
+      linear-gradient(110deg, rgba(255, 89, 105, 0.13), transparent 52%),
+      linear-gradient(180deg, rgba(62, 230, 164, 0.10), transparent 78%);
+  }
+  .changelog-kicker { color: var(--amber-text); }
+  .changelog-section h4::before { background: linear-gradient(90deg, #ff5b6a, #ffd15c, #3ee6a4); }
+  .changelog-section li::before {
+    background: linear-gradient(180deg, #ffd15c, #ff5b6a);
+    box-shadow: 0 0 8px rgba(255, 91, 106, 0.35);
+  }
+
+  /* ---------- Holly + candy stripe in the footer ---------- */
+  .inspector::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 2%, rgba(255, 91, 106, 0.55) 22%, rgba(255, 209, 92, 0.6) 50%, rgba(62, 230, 164, 0.55) 78%, transparent 98%);
+    pointer-events: none;
+  }
+  .insp-credit { display: inline-flex; align-items: center; gap: 7px; }
+  .insp-holly { display: inline-flex; width: 20px; height: 13px; flex-shrink: 0; }
+  .insp-holly svg { width: 100%; height: 100%; display: block; }
+
+  @media (max-width: 1100px) {
+    .xmas-scene { width: 166px; height: 100px; }
+    .xmas-tree { width: 160px; height: 120px; bottom: -6px; }
+    .xmas-chip { letter-spacing: 0.8px; padding: 3px 7px 2px 6px; }
+  }
+  @media (max-width: 980px) {
+    .xmas-scene { width: 148px; height: 96px; }
+    .xmas-tree { width: 144px; height: 108px; bottom: -6px; }
+    .xmas-lights i { width: 5.5px; height: 8px; }
+  }
+  @media (max-width: 900px) {
+    .xmas-scene { display: none; }
+  }
+
   /* opening cascade */
   body.intro .topbar { animation: barIn 520ms var(--ease-land) both; }
   body.intro .rail { animation: railIn 560ms var(--ease-land) both; }
@@ -3244,7 +3609,9 @@
       transition-duration: 0.001ms !important;
       scroll-behavior: auto !important;
     }
-    .deck-radar::before, .rail-led, .tb.on .tb-live, .health-progress.indeterminate .hp-fill, .stripes-band, .nb.stripes::before { animation: none !important; }
+    .deck-radar::before, .rail-led, .tb.on .tb-live, .health-progress.indeterminate .hp-fill, .stripes-band, .nb.stripes::before,
+    .xmas-snow::before, .xmas-snow::after, .xmas-lights i, .xmas-scene::before, .xmas-scene .xb1, .xmas-scene .xb2,
+    .xmas-scene .xb3, .xmas-scene .x-star, .xmas-scene .x-glint { animation: none !important; }
   }
 
 </style>
@@ -3263,19 +3630,39 @@
 </script>
 </head>
 <body data-view="simple">
+  <!-- Christmas decoration layers (v4.1): snow behind the deck and a sparse front layer. Visual only. -->
+  <div class="xmas-snow" aria-hidden="true"></div>
+  <div class="xmas-snow front" aria-hidden="true"></div>
   <canvas id="tbFx" class="tb-fx" aria-hidden="true"></canvas>
 
   <!-- Title bar (custom frame: drag to move, double-click to maximize) -->
   <header class="topbar">
+    <div id="xmasLights" class="xmas-lights" aria-hidden="true"></div>
     <div class="brand" data-tip="brand">
-      <svg class="logo" viewBox="0 0 100 100" aria-label="HrazCode">
-        <path d="M8 1 L92 1 L99 8 L99 92 L92 99 L8 99 L1 92 L1 8 Z" fill="#f2b318"/>
-        <rect x="22" y="17" width="15" height="66" fill="#1f2125"/>
-        <rect x="63" y="17" width="15" height="66" fill="#1f2125"/>
-        <rect x="37" y="42" width="26" height="16" fill="#1f2125"/>
-      </svg>
+      <span class="brand-mark">
+        <svg class="logo" viewBox="0 0 100 100" aria-label="HrazCode">
+          <path d="M8 1 L92 1 L99 8 L99 92 L92 99 L8 99 L1 92 L1 8 Z" fill="#f2b318"/>
+          <rect x="22" y="17" width="15" height="66" fill="#1f2125"/>
+          <rect x="63" y="17" width="15" height="66" fill="#1f2125"/>
+          <rect x="37" y="42" width="26" height="16" fill="#1f2125"/>
+        </svg>
+        <!-- Santa hat for the HrazCode mark (v4.1) -->
+        <svg class="santa-hat" viewBox="0 0 36 28" aria-hidden="true">
+          <defs>
+            <linearGradient id="xmasHatRed" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff6b78"/><stop offset="0.6" stop-color="#e6283e"/><stop offset="1" stop-color="#b11226"/>
+            </linearGradient>
+          </defs>
+          <path d="M7 21 C8 15.5 12 8 19.5 4 C22.4 2.8 25.4 3.3 27.4 5.2 C23.4 8.8 24.3 12.5 30.2 15.2 C24.4 19 16.4 21.5 8.2 22.6 Z" fill="url(#xmasHatRed)"/>
+          <path d="M24.3 5.1 C22.3 10 24.4 13.8 30.2 15.2 C26.3 17.5 21.2 19.1 16 19.9 C20 16.1 21.2 10.6 24.3 5.1 Z" fill="#8f0e20" opacity="0.5"/>
+          <path d="M12.5 9.5 C15.2 6.6 18 5.1 20.8 4.7" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M3.6 19.7 C10 18.5 20 16.4 29.4 13.2 C31.5 12.7 33.2 14.3 32.4 16.4 C31.8 18 30 18.8 28.4 19.3 C20.5 22 12 24 5.3 23.8 C2.8 23.7 1.8 21.2 3.6 19.7 Z" fill="#f7fbff" stroke="#c9dced" stroke-width="0.5"/>
+          <circle cx="5.1" cy="23.1" r="4.1" fill="#f7fbff" stroke="#c9dced" stroke-width="0.5"/>
+          <circle cx="6.2" cy="21.8" r="1.2" fill="#fff"/>
+        </svg>
+      </span>
       <div class="wordmark"><span>Hraz</span><b>Code</b></div>
-      <button id="appVersion" class="ver" data-tip="changelog">v4.0.0</button>
+      <button id="appVersion" class="ver" data-tip="changelog">v4.1.0</button>
       <span class="ea-badge" title="Early Access build - features may change.">Early Access</span>
     </div>
     <div class="top-spacer"></div>
@@ -3304,8 +3691,16 @@
   <!-- Left navigation rail: jumps to each deck section and follows your scroll position -->
   <nav class="rail" aria-label="HrazCode deck sections">
     <div class="rail-head" aria-hidden="true">
-      <span class="rail-line"></span>
-      <span class="rail-code">v4.0</span>
+      <!-- Holly sprig (v4.1 Christmas decoration) -->
+      <svg class="rail-holly" viewBox="0 0 40 26">
+        <path d="M20 18 C14 8 6 7 2 10 C6 16 12 20 20 18 Z" fill="#2aa86b" stroke="#62dda0" stroke-width="1"/>
+        <path d="M20 18 C26 8 34 7 38 10 C34 16 28 20 20 18 Z" fill="#1c8f59" stroke="#4fd190" stroke-width="1"/>
+        <path d="M20 18 C18 11 19 5 22 2 C25 7 24 13 20 18 Z" fill="#36bd7b" stroke="#8bf2bd" stroke-width="1"/>
+        <path d="M6 11 C10 12 14 14 18 17 M34 11 C30 12 26 14 22 17 M21 6 C21 10 21 13 20 17" fill="none" stroke="#0c5d3c" stroke-width="0.7" stroke-linecap="round" opacity="0.55"/>
+        <circle cx="16" cy="19" r="2.6" fill="#ff4d5e"/><circle cx="20" cy="21.5" r="2.6" fill="#e63950"/><circle cx="24" cy="19" r="2.6" fill="#ff5f70"/>
+        <circle cx="15.2" cy="18.2" r="0.8" fill="#fff" opacity="0.6"/><circle cx="23.2" cy="18.2" r="0.7" fill="#fff" opacity="0.5"/>
+      </svg>
+      <span class="rail-code">v4.1</span>
     </div>
     <div class="rail-nav">
       <button class="rail-btn" data-nav="overview" data-icon="grid" data-tip="navOverview"><span data-i18n="nav.overview">Overview</span></button>
@@ -3338,6 +3733,14 @@
           <span class="deck-slash" aria-hidden="true">/</span>
           <span class="only-simple" data-i18n="deck.simple">Simple view</span>
           <span class="only-advanced" data-i18n="deck.advanced">Advanced view</span>
+          <span class="xmas-chip" data-tip="xmas">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2 L16.6 8.2 H14.1 L18 13 H15.2 L19 18.3 H5 L8.8 13 H6 L9.9 8.2 H7.4 Z" fill="currentColor"/>
+              <rect x="10.7" y="18" width="2.6" height="3.3" rx="0.8" fill="#b7793f"/>
+              <path d="M12 0.9 L12.7 2.6 L14.5 2.8 L13.1 3.9 L13.6 5.6 L12 4.6 L10.4 5.6 L10.9 3.9 L9.5 2.8 L11.3 2.6 Z" fill="#ffd15c"/>
+            </svg>
+            <span data-i18n="xmas.greeting">Merry Christmas</span>
+          </span>
         </div>
         <h1 class="deck-title">
           <span class="only-simple" data-i18n="deck.titleSimple">Quiet protection, one click away.</span>
@@ -3348,7 +3751,159 @@
           <span class="only-advanced" data-i18n="deck.subAdvanced">Connection type, logs, repair tools and every HrazCode setting, laid out like a proper command deck.</span>
         </p>
       </div>
-      <div class="deck-radar" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
+      <!-- Christmas tree scene (v4.1): decoration only, replaces the old radar. -->
+      <div class="xmas-scene" aria-hidden="true">
+        <svg class="xmas-tree" viewBox="0 0 200 150" focusable="false">
+          <defs>
+            <linearGradient id="xgTrunk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a3b"/><stop offset="1" stop-color="#482817"/></linearGradient>
+            <linearGradient id="xgTier1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#42d38c"/><stop offset="0.55" stop-color="#1f9c64"/><stop offset="1" stop-color="#0c6a45"/></linearGradient>
+            <linearGradient id="xgTier2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#30bf7b"/><stop offset="0.55" stop-color="#158555"/><stop offset="1" stop-color="#0a5c3d"/></linearGradient>
+            <linearGradient id="xgTier3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#25ab6c"/><stop offset="0.55" stop-color="#0e7350"/><stop offset="1" stop-color="#074a35"/></linearGradient>
+            <linearGradient id="xgStar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff9c9"/><stop offset="0.5" stop-color="#ffd75e"/><stop offset="1" stop-color="#f5a623"/></linearGradient>
+            <radialGradient id="xgStarGlow"><stop offset="0" stop-color="#ffd75e" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd75e" stop-opacity="0"/></radialGradient>
+            <radialGradient id="xgOrnRed" cx="35%" cy="30%" r="72%"><stop offset="0" stop-color="#ffb3b8"/><stop offset="0.35" stop-color="#ff586a"/><stop offset="1" stop-color="#b51f34"/></radialGradient>
+            <radialGradient id="xgOrnGold" cx="35%" cy="30%" r="72%"><stop offset="0" stop-color="#fff6c9"/><stop offset="0.35" stop-color="#ffd15c"/><stop offset="1" stop-color="#c98a18"/></radialGradient>
+            <radialGradient id="xgOrnCyan" cx="35%" cy="30%" r="72%"><stop offset="0" stop-color="#e8fcff"/><stop offset="0.35" stop-color="#6fe2ff"/><stop offset="1" stop-color="#147fae"/></radialGradient>
+            <linearGradient id="xgGiftRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6d7b"/><stop offset="1" stop-color="#cf2d43"/></linearGradient>
+            <linearGradient id="xgGiftBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb6ef"/><stop offset="1" stop-color="#1a6fa8"/></linearGradient>
+            <linearGradient id="xgGiftGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe17a"/><stop offset="1" stop-color="#eda91d"/></linearGradient>
+          </defs>
+
+          <!-- snow ground -->
+          <ellipse cx="100" cy="137.5" rx="86" ry="9.5" fill="#dbe9fb" opacity="0.14"/>
+          <ellipse cx="99" cy="137" rx="78" ry="8" fill="#eef6ff" opacity="0.92"/>
+          <ellipse cx="99" cy="135.4" rx="62" ry="5.6" fill="#ffffff" opacity="0.95"/>
+
+          <!-- snowflakes and sparkles around the tree -->
+          <g fill="#ffffff" opacity="0.75">
+            <circle cx="24" cy="42" r="1.3"/><circle cx="175" cy="32" r="1.5"/><circle cx="188" cy="80" r="1.1"/>
+            <circle cx="16" cy="88" r="1.2"/><circle cx="152" cy="52" r="1.1"/><circle cx="44" cy="24" r="1"/>
+          </g>
+          <g class="x-glint" fill="#fff3bf" opacity="0.85">
+            <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(39 41) scale(0.8)"/>
+            <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(165 65) scale(0.7)"/>
+            <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(27 74) scale(0.55)"/>
+            <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(172 91) scale(0.5)"/>
+          </g>
+
+          <!-- trunk -->
+          <rect x="93" y="116" width="14" height="21" rx="3" fill="url(#xgTrunk)"/>
+          <path d="M97 122v11M102 124v9" fill="none" stroke="#3b1f11" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+
+          <!-- bottom tier -->
+          <path d="M100 66 C93 78 80 88 63 95 C58 97 53 100 49 103 C54 105 58 107 62 109 C53 112 43 116 34 122 C58 126 80 128 100 128 C120 128 142 126 166 122 C157 116 147 112 138 109 C142 107 146 105 151 103 C147 100 142 97 137 95 C120 88 107 78 100 66 Z" fill="url(#xgTier3)" stroke="#063a2a" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M95 77 C86 87 72 94 56 100" fill="none" stroke="#eef8ff" stroke-width="2.6" stroke-linecap="round" opacity="0.78"/>
+          <path d="M52 106 C47 108 43 111 39 114" fill="none" stroke="#eef8ff" stroke-width="2" stroke-linecap="round" opacity="0.62"/>
+          <path d="M143 106 C149 108 154 111 159 114" fill="none" stroke="#d6ebff" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+
+          <!-- middle tier -->
+          <path d="M100 45 C94 56 82 65 68 71 C62 74 57 77 53 80 C58 83 63 85 68 86 C58 89 49 93 42 98 C61 101 81 103 100 103 C119 103 139 101 158 98 C151 93 142 89 132 86 C137 85 142 83 147 80 C143 77 138 74 132 71 C118 65 106 56 100 45 Z" fill="url(#xgTier2)" stroke="#07412e" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M95 55 C88 63 77 69 64 75" fill="none" stroke="#eef8ff" stroke-width="2.3" stroke-linecap="round" opacity="0.74"/>
+          <path d="M51 84 C48 86 45 88 43 90" fill="none" stroke="#eef8ff" stroke-width="1.8" stroke-linecap="round" opacity="0.58"/>
+
+          <!-- top tier -->
+          <path d="M100 26 C96 36 87 44 76 50 C71 52 67 55 63 58 C68 60 72 62 77 63 C69 66 61 69 54 74 C71 77 86 79 100 79 C114 79 129 77 146 74 C139 69 131 66 123 63 C128 62 132 60 137 58 C133 55 129 52 124 50 C113 44 104 36 100 26 Z" fill="url(#xgTier1)" stroke="#0a5138" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M97 35 C93 42 86 47 77 52" fill="none" stroke="#f3fbff" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+          <path d="M64 59 C61 60 59 62 57 64" fill="none" stroke="#f3fbff" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+
+          <!-- baubles -->
+          <g>
+            <rect x="83.8" y="43.4" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
+            <circle cx="86" cy="51" r="4.3" fill="url(#xgOrnRed)"/>
+            <circle cx="84.6" cy="49.5" r="1.3" fill="#ffffff" opacity="0.62"/>
+            <rect x="108.9" y="45.6" width="4.2" height="3.2" rx="1.2" fill="#ffd15c"/>
+            <circle cx="111" cy="53" r="4" fill="url(#xgOrnGold)"/>
+            <circle cx="109.7" cy="51.6" r="1.2" fill="#ffffff" opacity="0.68"/>
+            <rect x="61.4" y="69.2" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
+            <circle cx="64" cy="77" r="4.6" fill="url(#xgOrnCyan)"/>
+            <circle cx="62.5" cy="75.4" r="1.4" fill="#ffffff" opacity="0.68"/>
+            <rect x="97.4" y="72.8" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
+            <circle cx="100" cy="81" r="5" fill="url(#xgOrnRed)"/>
+            <circle cx="98.4" cy="79.3" r="1.5" fill="#ffffff" opacity="0.62"/>
+            <rect x="129.8" y="69.6" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
+            <circle cx="132" cy="77" r="4.4" fill="url(#xgOrnGold)"/>
+            <circle cx="130.6" cy="75.5" r="1.3" fill="#ffffff" opacity="0.68"/>
+            <rect x="44.4" y="96.2" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
+            <circle cx="47" cy="104" r="5" fill="url(#xgOrnRed)"/>
+            <circle cx="45.4" cy="102.3" r="1.5" fill="#ffffff" opacity="0.6"/>
+            <rect x="70.8" y="99.6" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
+            <circle cx="73" cy="107" r="4.5" fill="url(#xgOrnGold)"/>
+            <circle cx="71.6" cy="105.5" r="1.3" fill="#ffffff" opacity="0.66"/>
+            <rect x="97.4" y="99.4" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
+            <circle cx="100" cy="107" r="4.7" fill="url(#xgOrnCyan)"/>
+            <circle cx="98.5" cy="105.4" r="1.4" fill="#ffffff" opacity="0.68"/>
+            <rect x="125.8" y="99.0" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
+            <circle cx="128" cy="106" r="4.6" fill="url(#xgOrnRed)"/>
+            <circle cx="126.5" cy="104.4" r="1.3" fill="#ffffff" opacity="0.6"/>
+          </g>
+
+          <!-- golden garlands + twinkling lights -->
+          <g fill="none" stroke="#ffd66b" stroke-width="1.8" stroke-linecap="round" opacity="0.9">
+            <path d="M79 57 C88 67 112 67 121 57"/>
+            <path d="M65 86 C82 101 118 101 135 86"/>
+            <path d="M53 109 C76 124 124 124 147 109"/>
+          </g>
+          <g>
+            <g class="xb1"><circle cx="84" cy="61.2" r="4.4" fill="#ffd15c" opacity="0.22"/><circle cx="84" cy="61.2" r="1.9" fill="#fff3bf"/></g>
+            <g class="xb2"><circle cx="94" cy="64" r="4.4" fill="#ff5b6a" opacity="0.24"/><circle cx="94" cy="64" r="1.9" fill="#ff929c"/></g>
+            <g class="xb3"><circle cx="105" cy="64" r="4.4" fill="#5fdcff" opacity="0.24"/><circle cx="105" cy="64" r="1.9" fill="#c9f5ff"/></g>
+            <g class="xb2"><circle cx="116" cy="61.4" r="4.4" fill="#3ee6a4" opacity="0.22"/><circle cx="116" cy="61.4" r="1.9" fill="#b9ffe2"/></g>
+            <g class="xb1"><circle cx="72" cy="90" r="4.5" fill="#3ee6a4" opacity="0.22"/><circle cx="72" cy="90" r="1.9" fill="#b9ffe2"/></g>
+            <g class="xb3"><circle cx="85" cy="94.6" r="4.5" fill="#ffd15c" opacity="0.24"/><circle cx="85" cy="94.6" r="1.9" fill="#fff3bf"/></g>
+            <g class="xb2"><circle cx="100" cy="97.2" r="4.5" fill="#ff5b6a" opacity="0.26"/><circle cx="100" cy="97.2" r="1.9" fill="#ff929c"/></g>
+            <g class="xb1"><circle cx="115" cy="94.6" r="4.5" fill="#5fdcff" opacity="0.24"/><circle cx="115" cy="94.6" r="1.9" fill="#c9f5ff"/></g>
+            <g class="xb3"><circle cx="128" cy="90" r="4.5" fill="#3ee6a4" opacity="0.22"/><circle cx="128" cy="90" r="1.9" fill="#b9ffe2"/></g>
+            <g class="xb2"><circle cx="60" cy="112" r="4.4" fill="#ffd15c" opacity="0.22"/><circle cx="60" cy="112" r="1.9" fill="#fff3bf"/></g>
+            <g class="xb1"><circle cx="74" cy="116.6" r="4.4" fill="#ff5b6a" opacity="0.24"/><circle cx="74" cy="116.6" r="1.9" fill="#ff929c"/></g>
+            <g class="xb3"><circle cx="87" cy="119.3" r="4.4" fill="#5fdcff" opacity="0.24"/><circle cx="87" cy="119.3" r="1.9" fill="#c9f5ff"/></g>
+            <g class="xb1"><circle cx="100" cy="120.2" r="4.4" fill="#ffd15c" opacity="0.22"/><circle cx="100" cy="120.2" r="1.9" fill="#fff3bf"/></g>
+            <g class="xb2"><circle cx="113" cy="119.3" r="4.4" fill="#3ee6a4" opacity="0.22"/><circle cx="113" cy="119.3" r="1.9" fill="#b9ffe2"/></g>
+            <g class="xb3"><circle cx="126" cy="116.6" r="4.4" fill="#ff5b6a" opacity="0.24"/><circle cx="126" cy="116.6" r="1.9" fill="#ff929c"/></g>
+            <g class="xb1"><circle cx="140" cy="112" r="4.4" fill="#5fdcff" opacity="0.24"/><circle cx="140" cy="112" r="1.9" fill="#c9f5ff"/></g>
+          </g>
+
+          <!-- star on top -->
+          <circle cx="100" cy="15" r="19" fill="url(#xgStarGlow)"/>
+          <g class="x-star">
+            <path d="M100 3 L102.94 10.95 L111.41 11.29 L104.76 16.55 L107.05 24.71 L100 20 L92.95 24.71 L95.24 16.55 L88.59 11.29 L97.06 10.95 Z" fill="url(#xgStar)" stroke="#fff3b0" stroke-width="0.8" stroke-linejoin="round"/>
+            <circle cx="97.2" cy="12.2" r="1.1" fill="#ffffff" opacity="0.8"/>
+          </g>
+
+          <!-- wrapped gifts under the tree -->
+          <g>
+            <ellipse cx="51" cy="137.4" rx="19" ry="3.2" fill="#06121f" opacity="0.35"/>
+            <rect x="38" y="119" width="27" height="18" rx="2.5" fill="url(#xgGiftRed)"/>
+            <rect x="34.5" y="116" width="34" height="6.5" rx="2" fill="#ff7080"/>
+            <rect x="48" y="116" width="6.5" height="21" fill="#ffd15c"/>
+            <path d="M51.2 116 C45 109 38 111 41 116 Z" fill="#ffd15c"/>
+            <path d="M51.2 116 C57.5 109 64.5 111 61.5 116 Z" fill="#ffc13d"/>
+            <circle cx="51.2" cy="116" r="2.5" fill="#ffe38d"/>
+            <circle cx="43.5" cy="126" r="1.2" fill="#fff" opacity="0.55"/><circle cx="58.5" cy="131" r="1.2" fill="#fff" opacity="0.45"/>
+
+            <ellipse cx="146" cy="137.4" rx="17" ry="3" fill="#06121f" opacity="0.32"/>
+            <rect x="134" y="121" width="25" height="16" rx="2.5" fill="url(#xgGiftBlue)"/>
+            <rect x="131" y="118" width="31" height="6" rx="2" fill="#63c7f5"/>
+            <rect x="144" y="118" width="5.5" height="19" fill="#eaf7ff"/>
+            <path d="M146.7 118 C142 112 136 113.5 138.5 118 Z" fill="#eaf7ff"/>
+            <path d="M146.7 118 C151.5 112 157.5 113.5 155 118 Z" fill="#d5edff"/>
+            <circle cx="146.7" cy="118" r="2.2" fill="#ffffff"/>
+
+            <!-- candy cane -->
+            <path d="M168 136 L168 108 C168 97 184 97 184 108" fill="none" stroke="#f6fbff" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M168 136 L168 108 C168 97 184 97 184 108" fill="none" stroke="#e63950" stroke-width="6.5" stroke-dasharray="4.2 4.2" stroke-linecap="butt"/>
+            <ellipse cx="168" cy="136.4" rx="8" ry="2.2" fill="#ffffff" opacity="0.85"/>
+
+            <!-- centre gift in front -->
+            <ellipse cx="98" cy="137.6" rx="20" ry="3.2" fill="#06121f" opacity="0.36"/>
+            <rect x="83" y="124" width="30" height="13" rx="2.5" fill="url(#xgGiftGold)"/>
+            <rect x="79.5" y="121" width="37" height="5.5" rx="2" fill="#ffe38a"/>
+            <rect x="95.5" y="121" width="5" height="16" fill="#e63950"/>
+            <path d="M98 121 C92 114 84.5 116 88.5 121 Z" fill="#ff5b6a"/>
+            <path d="M98 121 C104 114 111.5 116 107.5 121 Z" fill="#e63950"/>
+            <circle cx="98" cy="121" r="2.3" fill="#ffd15c"/>
+          </g>
+        </svg>
+      </div>
     </header>
 
     <div class="layout">
@@ -3742,8 +4297,8 @@
             <button id="btnQuitApp" class="btn btn-xs btn-ghost" data-icon="power" data-tip="quitApp" data-i18n="btn.quitApp">Quit HrazCode</button>
           </div>
         </div>
-        <div id="updateBar" class="release-banner update-bar" hidden>
-          <span id="updateBadge" class="release-badge">v4.0.0</span>
+        <div id="updateBar" class="release-banner update-bar xmas-release" hidden>
+          <span id="updateBadge" class="release-badge">v4.1.0</span>
           <div class="release-copy">
             <div id="updateTitle" class="release-title"></div>
             <div id="updateText" class="release-text"></div>
@@ -3754,11 +4309,12 @@
             <button id="btnUpdateCheck" class="btn btn-sm" data-icon="rotate" data-i18n="update.checkAgain">Check again</button>
           </div>
         </div>
-        <div class="release-banner">
-          <span class="release-badge">v4.0.0</span>
+        <!-- Christmas Edition release banner (v4.1) -->
+        <div class="release-banner xmas-release">
+          <span class="release-badge">v4.1.0</span>
           <div class="release-copy">
-            <div class="release-title" data-i18n="release.title">HrazCode 4.0.0 is here</div>
-            <div class="release-text" data-i18n="release.text">Insights, a command palette, settings backup &amp; restore and OpenCode Desktop 2.6+ support. Same quiet protection, now easier to see and control.</div>
+            <div class="release-title" data-i18n="release.title">HrazCode 4.1.0 — Christmas Edition</div>
+            <div class="release-text" data-i18n="release.text">A Christmas tree, snow, string lights and ornaments across the deck. Pure holiday decoration — auto-continue, limit handling and auto-rotate stay exactly as they were.</div>
           </div>
           <button id="btnChangelog" class="btn btn-sm" data-icon="sparkle" data-tip="changelog" data-i18n="release.button">What's new</button>
         </div>
@@ -3905,7 +4461,19 @@
       <span id="inspTitle" class="insp-title" data-i18n="insp.title">Hover anything to see what it does</span>
       <span id="inspBody" class="insp-body"></span>
     </div>
-    <div class="insp-credit"><span data-i18n="credit.based">based on the original : Harraz</span></div>
+    <div class="insp-credit">
+      <!-- Holly sprig beside the credit (v4.1 Christmas decoration) -->
+      <span class="insp-holly" aria-hidden="true">
+        <svg viewBox="0 0 40 26" focusable="false">
+          <path d="M20 18 C14 8 6 7 2 10 C6 16 12 20 20 18 Z" fill="#2aa86b" stroke="#62dda0" stroke-width="1"/>
+          <path d="M20 18 C26 8 34 7 38 10 C34 16 28 20 20 18 Z" fill="#1c8f59" stroke="#4fd190" stroke-width="1"/>
+          <path d="M20 18 C18 11 19 5 22 2 C25 7 24 13 20 18 Z" fill="#36bd7b" stroke="#8bf2bd" stroke-width="1"/>
+          <circle cx="16" cy="19" r="2.6" fill="#ff4d5e"/><circle cx="20" cy="21.5" r="2.6" fill="#e63950"/><circle cx="24" cy="19" r="2.6" fill="#ff5f70"/>
+          <circle cx="15.2" cy="18.2" r="0.8" fill="#fff" opacity="0.6"/><circle cx="23.2" cy="18.2" r="0.7" fill="#fff" opacity="0.5"/>
+        </svg>
+      </span>
+      <span data-i18n="credit.based">based on the original : Harraz</span>
+    </div>
   </footer>
 
   <div id="floatTip" class="float-tip" role="tooltip">
@@ -3949,8 +4517,8 @@
       <div class="changelog-head">
         <div>
           <div class="changelog-kicker" data-i18n="changelog.kicker">Release notes</div>
-          <h3 id="changelogTitle" data-i18n="changelog.title">HrazCode 4.0.0</h3>
-          <p class="changelog-sub" data-i18n="changelog.sub">A big update: Insights, the command palette, settings backup &amp; restore, and OpenCode Desktop 2.6+ support.</p>
+          <h3 id="changelogTitle" data-i18n="changelog.title">HrazCode 4.1.0</h3>
+          <p class="changelog-sub" data-i18n="changelog.sub">Christmas Edition: a decorated tree, snow, string lights and ornaments across the deck. Decoration only — nothing changed under the hood.</p>
         </div>
         <span class="tag ok" data-i18n="changelog.latest">Latest</span>
       </div>
@@ -3958,29 +4526,28 @@
         <section class="changelog-section">
           <h4 data-i18n="changelog.highlights">Highlights</h4>
           <ul>
-            <li data-i18n="changelog.v40h1">Insights: a new dashboard, local to this PC, with tokens, cache share, chats, top projects and models, recent chats and HrazCode's protection counts for the last 7, 14 or 30 days.</li>
-            <li data-i18n="changelog.v40h2">Command palette: press Ctrl+K (or Ctrl+/) to jump to any section or run actions like getting a new IP, switching theme or language, exporting settings or refreshing stats, all from the keyboard.</li>
-            <li data-i18n="changelog.v40h3">Backup &amp; restore: export your HrazCode preferences to one JSON file, restore them later or on another PC, or reset them to defaults. Chats, projects and proxies are never included.</li>
-            <li data-i18n="changelog.v40h4">OpenCode Desktop 2.6+ support: HrazCode now finds and opens the new native OpenCode Desktop, keeps opencode:// links on it and uses its newest bundled CLI, so auto-rotate and auto-continue keep working after OpenCode updates. The native app's files are never modified; the wordmark, limit-card hiding and extras stay Electron-only (up to 2.5.x).</li>
+            <li data-i18n="changelog.v41h1">Christmas tree scene: the deck header now shows a snow-dusted pine with a glowing star, baubles, golden garlands, twinkling lights, wrapped gifts and a candy cane.</li>
+            <li data-i18n="changelog.v41h2">Decorations everywhere: a Santa hat on the HrazCode mark, string lights under the title bar, falling snow, holly on the rail and footer, a Merry Christmas chip and a festive release banner.</li>
+            <li data-i18n="changelog.v41h3">HrazCode 4.1.0 is the Christmas Edition: a pure visual update on top of 4.0.0.</li>
           </ul>
         </section>
         <section class="changelog-section">
           <h4 data-i18n="changelog.improvements">Improvements</h4>
           <ul>
-            <li data-i18n="changelog.v40i1">Insights reads OpenCode's database strictly read-only, caches results for a few seconds and never slows the 3-second status check. Missing or old databases just show an empty state.</li>
-            <li data-i18n="changelog.v40i2">Restoring a backup validates every key and value before anything changes, shows exactly what will change and asks first. Resetting asks for confirmation too.</li>
-            <li data-i18n="changelog.v40i3">The Insights button joins the rail in both Simple and Advanced views, and the top bar has a palette button with the Ctrl+K hint.</li>
+            <li data-i18n="changelog.v41i1">Every decoration layer ignores clicks and keeps the layout: buttons, switches, limit cards and logs work exactly as in 4.0.0.</li>
+            <li data-i18n="changelog.v41i2">Snow, lights and the tree respect the system's reduced-motion setting, and everything stays readable in dark and light themes.</li>
           </ul>
         </section>
         <section class="changelog-section">
           <h4 data-i18n="changelog.kept">Kept exactly as before</h4>
           <ul>
-            <li data-i18n="changelog.v40k1">OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates and maintenance work as before (Electron up to 2.5.x and the native 2.6+ app).</li>
-            <li data-i18n="changelog.v40k2">Insights, backups and the palette work fully offline: no accounts, no ads, no ranking, nothing uploaded.</li>
-            <li data-i18n="changelog.v40k3">The HrazCode mark, the Early Access badge and the based on the original : Harraz footer stay right where they belong.</li>
+            <li data-i18n="changelog.v41k1">OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates, notices and maintenance are untouched.</li>
+            <li data-i18n="changelog.v41k2">No accounts, no ads, no ranking, nothing uploaded: HrazCode stays local and offline as before.</li>
+            <li data-i18n="changelog.v41k3">The HrazCode mark, the Early Access badge and the based on the original : Harraz footer stay right where they belong.</li>
           </ul>
         </section>
         <div class="changelog-history">
+          <div><strong data-i18n="changelog.v40title">4.0.0 — Insights, palette and OpenCode Desktop 2.6+</strong><span data-i18n="changelog.v40body">Local Insights dashboard, Ctrl+K command palette, settings backup &amp; restore and support for the native OpenCode Desktop 2.6+ app.</span></div>
           <div><strong data-i18n="changelog.v32title">3.2.0 — Signed automatic updates</strong><span data-i18n="changelog.v32body">Automatic signed updates from GitHub, a maintenance screen and built-in announcements.</span></div>
           <div><strong data-i18n="changelog.v31title">3.1.0 — Antigravity launch</strong><span data-i18n="changelog.v31body">Launch in Antigravity, reliable CLI launches, auto-continue in CLI windows and version alignment.</span></div>
           <div><strong data-i18n="changelog.v3title">3.0.0 — Control Deck release</strong><span data-i18n="changelog.v3body">Completely new Control Deck interface, colour system, themes and translated navigation; limit handling unchanged.</span></div>
@@ -4034,7 +4601,7 @@
      ====================================================================== */
   const STRINGS = {
     en: {
-      "app.version": "v4.0.0",
+      "app.version": "v4.1.0",
       "deck.kicker": "HrazCode Control Deck",
       "deck.simple": "Simple view",
       "deck.advanced": "Advanced view",
@@ -4319,20 +4886,29 @@
       "backup.off": "Off",
       "backup.langEn": "English",
       "backup.langEs": "Spanish",
-      "release.title": "HrazCode 4.0.0 is here",
-      "release.text": "Insights, a command palette, settings backup & restore and OpenCode Desktop 2.6+ support. Same quiet protection, now easier to see and control.",
+      "xmas.greeting": "Merry Christmas",
+      "release.title": "HrazCode 4.1.0 — Christmas Edition",
+      "release.text": "A Christmas tree, snow, string lights and ornaments across the deck. Pure holiday decoration — auto-continue, limit handling and auto-rotate stay exactly as they were.",
       "release.button": "What's new",
       "app.launchLink": "OpenCode Desktop link",
       "app.launchLinkDesc": "Launch buttons open the original OpenCode. Repair puts opencode:// links back on it.",
       "btn.repairLaunch": "Repair link",
       "btn.repairBusy": "Repairing…",
       "changelog.kicker": "Release notes",
-      "changelog.title": "HrazCode 4.0.0",
-      "changelog.sub": "A big update: Insights, the command palette, settings backup & restore, and OpenCode Desktop 2.6+ support.",
+      "changelog.title": "HrazCode 4.1.0",
+      "changelog.sub": "Christmas Edition: a decorated tree, snow, string lights and ornaments across the deck. Decoration only — nothing changed under the hood.",
       "changelog.latest": "Latest",
       "changelog.highlights": "Highlights",
       "changelog.improvements": "Improvements",
       "changelog.kept": "Kept exactly as before",
+      "changelog.v41h1": "Christmas tree scene: the deck header now shows a snow-dusted pine with a glowing star, baubles, golden garlands, twinkling lights, wrapped gifts and a candy cane.",
+      "changelog.v41h2": "Decorations everywhere: a Santa hat on the HrazCode mark, string lights under the title bar, falling snow, holly on the rail and footer, a Merry Christmas chip and a festive release banner.",
+      "changelog.v41h3": "HrazCode 4.1.0 is the Christmas Edition: a pure visual update on top of 4.0.0.",
+      "changelog.v41i1": "Every decoration layer ignores clicks and keeps the layout: buttons, switches, limit cards and logs work exactly as in 4.0.0.",
+      "changelog.v41i2": "Snow, lights and the tree respect the system's reduced-motion setting, and everything stays readable in dark and light themes.",
+      "changelog.v41k1": "OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates, notices and maintenance are untouched.",
+      "changelog.v41k2": "No accounts, no ads, no ranking, nothing uploaded: HrazCode stays local and offline as before.",
+      "changelog.v41k3": "The HrazCode mark, the Early Access badge and the based on the original : Harraz footer stay right where they belong.",
       "changelog.v40h1": "Insights: a new dashboard, local to this PC, with tokens, cache share, chats, top projects and models, recent chats and HrazCode's protection counts for the last 7, 14 or 30 days.",
       "changelog.v40h2": "Command palette: press Ctrl+K (or Ctrl+/) to jump to any section or run actions like getting a new IP, switching theme or language, exporting settings or refreshing stats, all from the keyboard.",
       "changelog.v40h3": "Backup & restore: export your HrazCode preferences to one JSON file, restore them later or on another PC, or reset them to defaults. Chats, projects and proxies are never included.",
@@ -4343,6 +4919,8 @@
       "changelog.v40k1": "OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates and maintenance work as before (Electron up to 2.5.x and the native 2.6+ app).",
       "changelog.v40k2": "Insights, backups and the palette work fully offline: no accounts, no ads, no ranking, nothing uploaded.",
       "changelog.v40k3": "The HrazCode mark, the Early Access badge and the based on the original : Harraz footer stay right where they belong.",
+      "changelog.v40title": "4.0.0 — Insights, palette and OpenCode Desktop 2.6+",
+      "changelog.v40body": "Local Insights dashboard, Ctrl+K command palette, settings backup & restore and support for the native OpenCode Desktop 2.6+ app.",
       "changelog.v32title": "3.2.0 — Signed automatic updates",
       "changelog.v32body": "Automatic signed updates from GitHub, a maintenance screen and built-in announcements.",
       "changelog.v31title": "3.1.0 — Antigravity launch",
@@ -4728,7 +5306,8 @@
       "tip.uninstall": ["Uninstall", "Removes HrazCode's background protection and settings and puts OpenCode back to normal. Your projects and chats are not touched.", "Stops the service, removes startup tasks and the firewall rule, restores OpenCode Desktop, cleans PATH, disconnects WARP and deletes %LOCALAPPDATA%\\HrazCode."],
       "tip.language": ["Language", "HrazCode's language. Automatic uses Spanish when Windows is in Spanish, English otherwise. It switches right away; the tray menu and popups pick it up the next time they open."],
       "tip.theme": ["Theme", "Switches HrazCode between the dark and light looks, or follows Windows. Your choice is saved on this PC."],
-      "tip.changelog": ["What's new", "Opens the HrazCode 4.0.0 release notes. They are stored in the app and never downloaded."],
+      "tip.changelog": ["What's new", "Opens the HrazCode 4.1.0 release notes. They are stored in the app and never downloaded."],
+      "tip.xmas": ["Merry Christmas!", "HrazCode 4.1 is the Christmas Edition: a decorated tree, snow, string lights and ornaments. Purely visual — nothing changes in how HrazCode works."],
       "tip.navOverview": ["Overview", "Jump to the top: status, main actions and protection at a glance."],
       "tip.navShield": ["Shield", "Background protection, auto-rotate and the switches that keep OpenCode on a working IP."],
       "tip.navInsights": ["Insights", "Jump to Insights: a local-only summary of tokens, chats, projects, models and HrazCode's protection."],
@@ -4763,7 +5342,7 @@
       "pal.insRefreshSub": "Re-read your local stats now",
       "pal.checkUpdateSub": "Ask GitHub (HrazHub/HrazCode) for a signed update",
       "pal.changelog": "What's new",
-      "pal.changelogSub": "Open the HrazCode 4.0.0 release notes",
+      "pal.changelogSub": "Open the HrazCode 4.1.0 release notes",
       "pal.openLogs": "Open logs folder",
       "pal.openLogsSub": "Show HrazCode's logs in Explorer",
       "pal.openData": "Open data folder",
@@ -4808,7 +5387,7 @@
       "nav.logs": "Registros",
       "nav.tools": "Herramientas",
       "nav.settings": "Ajustes",
-      "app.version": "v4.0.0",
+      "app.version": "v4.1.0",
       "refresh": "Recargar ahora",
       "win.min": "Minimizar", "win.max": "Maximizar", "win.restore": "Restaurar", "win.close": "Cerrar",
 
@@ -5077,20 +5656,29 @@
       "backup.off": "Desactivado",
       "backup.langEn": "Inglés",
       "backup.langEs": "Español",
-      "release.title": "HrazCode 4.0.0 ya está aquí",
-      "release.text": "Estadísticas, una paleta de comandos, copia y restauración de ajustes y soporte para OpenCode Desktop 2.6+. La misma protección silenciosa, ahora más fácil de ver y controlar.",
+      "xmas.greeting": "Feliz Navidad",
+      "release.title": "HrazCode 4.1.0 — Edición Navidad",
+      "release.text": "Un árbol de Navidad, nieve, luces y adornos por todo el panel. Pura decoración navideña: el continuar automático, el manejo del límite y el giro automático siguen exactamente igual.",
       "release.button": "Novedades",
       "app.launchLink": "Enlace a OpenCode Desktop",
       "app.launchLinkDesc": "Los botones de inicio abren el OpenCode original. Reparar vuelve a apuntar los enlaces opencode:// a él.",
       "btn.repairLaunch": "Reparar enlace",
       "btn.repairBusy": "Reparando…",
       "changelog.kicker": "Notas de la versión",
-      "changelog.title": "HrazCode 4.0.0",
-      "changelog.sub": "Una actualización enorme: Estadísticas, la paleta de comandos, copia y restauración de ajustes y soporte para OpenCode Desktop 2.6+.",
+      "changelog.title": "HrazCode 4.1.0",
+      "changelog.sub": "Edición Navidad: un árbol decorado, nieve, luces y adornos por todo el panel. Solo decoración: nada cambia por dentro.",
       "changelog.latest": "Actual",
       "changelog.highlights": "Novedades",
       "changelog.improvements": "Mejoras",
       "changelog.kept": "Igual que antes",
+      "changelog.v41h1": "Escena del árbol de Navidad: la cabecera del panel ahora muestra un pino nevado con una estrella brillante, bolas, guirnaldas doradas, luces parpadeantes, regalos envueltos y un bastón de caramelo.",
+      "changelog.v41h2": "Adornos por todas partes: gorro de Papá Noel en la marca de HrazCode, luces bajo la barra de título, nieve cayendo, acebo en la barra lateral y el pie, una insignia de Feliz Navidad y un banner navideño.",
+      "changelog.v41h3": "HrazCode 4.1.0 es la Edición Navidad: una actualización puramente visual sobre 4.0.0.",
+      "changelog.v41i1": "Cada capa de decoración ignora los clics y mantiene el diseño: botones, interruptores, avisos de límite y registros funcionan exactamente igual que en 4.0.0.",
+      "changelog.v41i2": "La nieve, las luces y el árbol respetan la opción de movimiento reducido del sistema, y todo se sigue leyendo bien en los temas oscuro y claro.",
+      "changelog.v41k1": "El manejo del límite en OpenCode Desktop y CLI, el giro automático, el continuar automático, las actualizaciones, los avisos y el mantenimiento no se tocan.",
+      "changelog.v41k2": "Sin cuentas, sin anuncios, sin ranking y sin subir nada: HrazCode sigue siendo local y offline como antes.",
+      "changelog.v41k3": "La marca HrazCode, la insignia Early Access y el pie based on the original : Harraz se quedan donde deben.",
       "changelog.v40h1": "Estadísticas: un panel nuevo, solo en este PC, con tokens, uso de caché, chats, mejores proyectos y modelos, chats recientes y los contadores de protección de HrazCode de los últimos 7, 14 o 30 días.",
       "changelog.v40h2": "Paleta de comandos: pulsa Ctrl+K (o Ctrl+/) para ir a cualquier sección o ejecutar acciones como conseguir una IP nueva, cambiar de tema o idioma, exportar ajustes o recargar estadísticas, todo desde el teclado.",
       "changelog.v40h3": "Copia y restauración: exporta tus preferencias de HrazCode a un archivo JSON, restáuralas más tarde o en otro PC, o restablécelas de fábrica. Tus chats, proyectos y proxies nunca se incluyen.",
@@ -5101,6 +5689,8 @@
       "changelog.v40k1": "El manejo del límite en OpenCode Desktop y CLI, el giro automático, el continuar automático, las actualizaciones y el mantenimiento funcionan como antes (Electron hasta 2.5.x y la app nativa 2.6+).",
       "changelog.v40k2": "Estadísticas, las copias y la paleta funcionan sin conexión: sin cuentas, sin anuncios, sin ranking y sin subir nada.",
       "changelog.v40k3": "La marca HrazCode, la insignia Early Access y el pie based on the original : Harraz se quedan donde deben.",
+      "changelog.v40title": "4.0.0 — Estadísticas, paleta y OpenCode Desktop 2.6+",
+      "changelog.v40body": "Panel de Estadísticas local, paleta de comandos Ctrl+K, copia y restauración de ajustes y soporte para la app nativa OpenCode Desktop 2.6+.",
       "changelog.v32title": "3.2.0 — Actualizaciones automáticas firmadas",
       "changelog.v32body": "Actualizaciones automáticas firmadas desde GitHub, pantalla de mantenimiento y avisos integrados.",
       "changelog.v31title": "3.1.0 — Lanzamiento con Antigravity",
@@ -5484,7 +6074,8 @@
       "tip.uninstall": ["Desinstalar", "Quita la protección en segundo plano y los ajustes de HrazCode y deja OpenCode como estaba. Tus proyectos y chats no se tocan.", "Para el servicio, quita las tareas de inicio y la regla del firewall, restaura OpenCode Desktop, limpia el PATH, desconecta WARP y borra %LOCALAPPDATA%\\HrazCode."],
       "tip.language": ["Idioma", "El idioma de HrazCode. Automático usa español si Windows está en español y si no, inglés. Cambia al momento; el menú de la bandeja y los avisos lo cogen la próxima vez que se abren."],
       "tip.theme": ["Tema", "Cambia HrazCode entre el aspecto oscuro y el claro, o sigue a Windows. Tu elección se guarda en este PC."],
-      "tip.changelog": ["Novedades", "Abre las notas de la versión 4.0.0 de HrazCode. Están guardadas en la app y nunca se descargan."],
+      "tip.changelog": ["Novedades", "Abre las notas de la versión 4.1.0 de HrazCode. Están guardadas en la app y nunca se descargan."],
+      "tip.xmas": ["¡Feliz Navidad!", "HrazCode 4.1 es la edición de Navidad: un árbol decorado, nieve, luces y adornos. Solo es visual: nada cambia en cómo funciona HrazCode."],
       "tip.navOverview": ["Resumen", "Ve arriba del todo: estado, acciones principales y protección de un vistazo."],
       "tip.navShield": ["Escudo", "Protección en segundo plano, giro automático y los interruptores que mantienen OpenCode en una IP que funciona."],
       "tip.navInsights": ["Estadísticas", "Ve a Estadísticas: un resumen solo local de tokens, chats, proyectos, modelos y la protección de HrazCode."],
@@ -5519,7 +6110,7 @@
       "pal.insRefreshSub": "Vuelve a leer tus estadísticas locales ahora",
       "pal.checkUpdateSub": "Pregunta a GitHub (HrazHub/HrazCode) por una actualización firmada",
       "pal.changelog": "Novedades",
-      "pal.changelogSub": "Abre las notas de la versión 4.0.0 de HrazCode",
+      "pal.changelogSub": "Abre las notas de la versión 4.1.0 de HrazCode",
       "pal.openLogs": "Abrir carpeta de registros",
       "pal.openLogsSub": "Muestra los registros de HrazCode en el Explorador",
       "pal.openData": "Abrir carpeta de datos",
@@ -5858,6 +6449,21 @@
     visible.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top
                         || a.getBoundingClientRect().left - b.getBoundingClientRect().left);
     visible.forEach((n) => n.style.setProperty("--i", String(i++)));
+  }
+
+  // Christmas Edition (v4.1): fills the string lights under the title bar. Visual only.
+  function initXmasLights() {
+    const box = document.getElementById("xmasLights");
+    if (!box || box.childElementCount) return;
+    const count = 34;
+    for (let k = 0; k < count; k++) {
+      const bulb = document.createElement("i");
+      bulb.className = "c" + (k % 4);
+      bulb.style.setProperty("--i", String(k % 7));
+      const arc = Math.sin((k / (count - 1)) * Math.PI);
+      bulb.style.setProperty("--drop", (arc * 4.5).toFixed(2) + "px");
+      box.appendChild(bulb);
+    }
   }
 
   // A highlight that slides to the active tab instead of jumping (tabs, mode tabs, Simple/Advanced).
@@ -8193,6 +8799,7 @@
   })();
 
   // Opening animation: number the sections, play the cascade once, then get out of the way.
+  initXmasLights();
   initGliders();
   numberStagger();
   document.body.classList.add("intro");

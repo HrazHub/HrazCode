@@ -320,7 +320,7 @@ def mock_insights(days: int = 14) -> dict:
          "tokens": 2_910_000, "updated": now - 36000},
         {"title": "Compare Tor and proxy reconnect timings", "project": "vpn-tests", "model": "gemini-2.5-flash",
          "tokens": 980_000, "updated": now - 90000},
-        {"title": "Draft the 4.0.0 release notes", "project": "opencode-docs", "model": "deepseek-v4.1-flash-free",
+        {"title": "Draft the 4.1.0 release notes", "project": "opencode-docs", "model": "deepseek-v4.1-flash-free",
          "tokens": 4_150_000, "updated": now - 180000},
     ]
     return {
@@ -360,7 +360,7 @@ def mock_v4_apis(args) -> str:
     ]
     pick = localize({"ok": True, "path": "C:\\Users\\you\\Documents\\HrazCode-settings-backup.json",
                      "name": "HrazCode-settings-backup.json",
-                     "meta": {"app_version": "4.0.0", "created": now - 86400, "ignored": 0},
+                     "meta": {"app_version": "4.1.0", "created": now - 86400, "ignored": 0},
                      "count": 13, "changes": changes, "message": "4 setting(s) will change."}, lang)
     apply_ = localize({"ok": True, "applied": [c["key"] for c in changes], "failed": [], "language": "auto",
                        "theme": args.theme, "ui_lang": lang,
@@ -534,10 +534,10 @@ def main() -> int:
     }
     post = None
     if args.post:
-        post = {"at": int(time.time()), "from": "3.2.0", "to": "4.0.0", "version": "4.0.0",
+        post = {"at": int(time.time()), "from": "4.0.0", "to": "4.1.0", "version": "4.1.0",
                 "ok": True, "passed": 8, "total": 8, "checks": []}
     update = {"ready": bool(args.update), "can_install": True, "available": bool(args.update),
-              "latest": "4.0.1" if args.update else "4.0.0", "current": "4.0.0",
+              "latest": "4.1.1" if args.update else "4.1.0", "current": "4.1.0",
               "error": "", "checked": int(time.time()) - 300, "post": post}
     # Realistic token totals for the TOKEN USAGE card (roughly this PC's real opencode.db numbers).
     tokens = {"ok": True, "total": 530_997_813, "input": 12_343_391, "output": 2_053_878,
@@ -646,7 +646,7 @@ def mock_notices(kind: str, lang: str = "en") -> dict:
             {"id": "n1", "style": "stripes", "title": "Scheduled work tonight",
              "body": "Between 23:00 and 23:30 HrazCode may rotate slower than usual.", "link": "https://github.com/HrazHub/HrazCode",
              "link_label": "Details", "show": "banner", "dismissible": True},
-            {"id": "n2", "style": "success", "title": "4.0.0 is out", "body": "Insights, a command palette and settings backup & restore, straight from GitHub.",
+            {"id": "n2", "style": "success", "title": "4.1.0 is out", "body": "Insights, a command palette, settings backup & restore and the Christmas Edition, straight from GitHub.",
              "link": "", "link_label": "", "show": "banner", "dismissible": True},
             {"id": "n3", "style": "danger", "title": "OpenCode is down for everyone",
              "body": "It isn't HrazCode: opencode.ai itself isn't answering. Nothing to do on your side.",

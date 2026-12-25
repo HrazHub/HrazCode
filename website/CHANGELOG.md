@@ -1,5 +1,27 @@
 # HrazCode changelog
 
+## 4.1.0 — 2026-12-26
+
+The **Christmas Edition**: a clearly visible holiday theme across the HrazCode deck, with a decorated Christmas tree, snow, string lights and ornaments. It is a visual update only — auto-continue, limit handling, auto-rotate, updates and maintenance are untouched.
+
+### Highlights
+
+- **Christmas tree scene.** The deck header now shows a snow-dusted pine with a glowing star, baubles, golden garlands, twinkling lights, wrapped gifts and a candy cane.
+- **Decorations everywhere.** A Santa hat on the HrazCode mark, string lights under the title bar, falling snow, holly on the navigation rail and footer, a **Merry Christmas / Feliz Navidad** chip beside the view label and a festive release banner.
+- **Christmas Edition release notes.** The What's new panel opens on 4.1.0 and keeps 4.0.0 in the release history.
+
+### Improvements
+
+- **Never in the way.** Every decoration layer ignores clicks and keeps the layout: buttons, switches, limit cards and logs work exactly as in 4.0.0.
+- **Themes, motion and language.** The decorations stay readable in the dark and light themes, respect the system's reduced-motion setting, and every new text is translated in English and Spanish.
+
+### Kept exactly as before
+
+- **OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates, notices and maintenance are untouched.** The auto-continue and limit guard code did not change at all.
+- **No accounts, no ads, no ranking, nothing uploaded.** HrazCode stays local and offline as before, with the legacy external services still disabled.
+- **The HrazCode mark, the Early Access badge and the `based on the original : Harraz` footer** stay right where they belong.
+- **Version alignment.** The app, the exe, the installer and the website report `4.1.0`.
+
 ## 4.0.0 — 2026-12-25
 
 A big release: HrazCode 4.0 adds a local-only **Insights** dashboard, a keyboard **Command Palette** and **Backup & Restore** for your preferences, while the protection engine stays the same.

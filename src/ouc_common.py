@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Iterator
 
 APP_NAME = "HrazCode"
-VERSION = "4.0.0"
+VERSION = "4.1.0"
 BRAND = "HrazCode"
 # Names used by earlier releases. They are only kept to migrate old data and to recognise (and clean up)
 # shims, folders and settings the previous versions left behind.

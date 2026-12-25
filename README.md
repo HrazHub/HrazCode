@@ -4,16 +4,13 @@
 
 HrazCode gives OpenCode a fresh internet address the moment the limit appears and tells it to continue, so your chat keeps going.
 
-## What's new in 4.0.0
+## What's new in 4.1.0
 
-- **Insights, local to this PC** — a new dashboard shows tokens, cache hits, chats, top projects and models, recent chats and HrazCode's protection counters for the last 7, 14 or 30 days. It reads OpenCode's database strictly read-only, caches results for a few seconds and never uploads anything.
-- **Command Palette** — press `Ctrl+K` (or `Ctrl+/`) to jump to any section or run actions like getting a new IP, switching theme or language, exporting settings or refreshing Insights, all from the keyboard.
-- **Backup & Restore** — export your HrazCode preferences (tray, notifications, updates, OpenCode extras, language and theme) to one JSON file, restore them later or on another PC, or reset them to defaults. Chats, projects and proxies are never included.
-- **Validated restores** — every key and value is checked before anything changes, the exact changes are listed and you confirm first. Resetting asks for confirmation too.
-- **Fits both views** — the Insights button joins the rail in Simple and Advanced views, and the top bar has a palette button with the `Ctrl+K` hint, in English and Spanish.
-- **OpenCode Desktop 2.6+ support** — OpenCode Desktop 2.6 switched to a native app (`opencode-desktop.exe`). HrazCode now finds and opens it, keeps `opencode://` links on it, uses its newest bundled CLI and keeps auto-rotate and auto-continue working, so OpenCode updates no longer end in "cannot find opencode.exe". The native app's files are never modified; the wordmark, limit-card hiding and extras stay Electron-only (up to 2.5.x).
-- **Kept as before** — limit handling, auto-rotate, auto-continue, signed updates and maintenance work as in 3.2.0 on the CLI and on OpenCode Desktop (Electron up to 2.5.x and the native 2.6+ app).
-- **Version 4.0.0 everywhere** — the app, the exe properties, the installer and the website all report the same version.
+- **Christmas Edition** — a clearly visible holiday theme across the deck: a decorated Christmas tree scene in the header (glowing star, snow-dusted pine, baubles, garlands, twinkling lights, wrapped gifts and a candy cane), a Santa hat on the HrazCode mark, string lights under the title bar, falling snow, holly in the rail and footer, a **Merry Christmas / Feliz Navidad** chip and a festive release banner.
+- **Decoration only** — auto-continue, limit handling, auto-rotate, updates, notices and maintenance are untouched. Every decoration layer ignores clicks, respects the system's reduced-motion setting and stays readable in the dark and light themes.
+- **Christmas release notes** — click the version in the top bar to read the 4.1.0 notes; the 4.0.0 notes stay in the release history.
+- **Everything from 4.0.0 stays** — the local-only Insights dashboard, the `Ctrl+K` Command Palette, Backup & Restore, OpenCode Desktop 2.6+ support, signed automatic updates and maintenance notices.
+- **Version 4.1.0 everywhere** — the app, the exe properties, the installer and the website all report the same version.
 
 See [CHANGELOG.md](CHANGELOG.md) for the complete list.
 
@@ -68,14 +65,14 @@ Closing the window with **X** keeps HrazCode running in the tray. Use **Quit Hra
 
 ### The window
 
-HrazCode 4.0 uses the **Control Deck** layout: a navigation rail on the left (a strip along the top in narrow windows) that follows your scroll position, a status console at the top, and the footer inspector that explains whatever your mouse is resting on.
+HrazCode 4.1 uses the **Control Deck** layout: a navigation rail on the left (a strip along the top in narrow windows) that follows your scroll position, a status console at the top, and the footer inspector that explains whatever your mouse is resting on.
 
 - **Simple**: is it working, launch OpenCode Desktop, the standalone CLI or Antigravity, get a new IP, protection on/off, token usage, Insights.
 - **Advanced**: adds the shield and connection sections, logs, error history, repair tools and settings (including **Backup & restore**) to the same deck.
 - **Insights**: a local-only dashboard with tokens, cache hits, chats, top projects and models, recent chats and protection counters for the last 7, 14 or 30 days. The range buttons and refresh button sit in its header.
 - **Command palette**: press `Ctrl+K` or `Ctrl+/` (or use the search button in the top bar) to jump to any visible section, run actions such as **Get a new IP** or **Refresh Insights**, or switch theme, language and view. `Esc` closes it.
 - **Theme**: choose **Automatic**, **Dark** (deep navy) or **Light** (ice paper) in the settings or from the palette.
-- **What's new**: click the version in the top bar, or open **Advanced → HrazCode app**, to read the 4.0.0 release notes.
+- **What's new**: click the version in the top bar, or open **Advanced → HrazCode app**, to read the 4.1.0 release notes.
 
 ### Backup & restore
 

@@ -2,7 +2,7 @@
 ; Builds HrazCode-Setup.exe from the PyInstaller output HrazCode.exe.
 
 #define MyAppName "HrazCode"
-#define MyAppVersion "4.0.0"
+#define MyAppVersion "4.1.0"
 #define MyAppPublisher "HrazCode"
 #define MyAppExeName "HrazCode.exe"
 
@@ -28,7 +28,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
 AppMutex=HrazCode-UI
-VersionInfoVersion=4.0.0.0
+VersionInfoVersion=4.1.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Setup
 VersionInfoCopyright=MIT License. HrazCode, based on the original : Harraz.

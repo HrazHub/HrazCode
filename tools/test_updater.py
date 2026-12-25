@@ -68,7 +68,7 @@ def sign_info(version, sha, size, url, pem=TEST_PEM):
     return node(["sign", str(pem), msg])["sig"]
 
 
-def manifest(version="4.1.0", sha="a" * 64, size=123, url=None, pem=TEST_PEM, **override):
+def manifest(version="4.1.1", sha="a" * 64, size=123, url=None, pem=TEST_PEM, **override):
     url = url or f"{updater.ALLOWED_PREFIX}v{version}/HrazCode.exe"
     info = {"version": version, "url": url, "sha256": sha, "size": size, "sig": sign_info(version, sha, size, url, pem)}
     info.update(override)
@@ -167,12 +167,12 @@ def fake_get_factory(info_obj, body=b""):
 reset_state()
 with patch.object(updater, "UPDATE_KEYS", (TEST_PUB,)), \
         patch.object(updater, "frozen", return_value=False), \
-        patch.object(updater, "_get", side_effect=fake_get_factory(manifest(version="4.1.0"))), \
+        patch.object(updater, "_get", side_effect=fake_get_factory(manifest(version="4.1.1"))), \
         patch.object(updater, "_download", side_effect=AssertionError("must not download while not frozen")) as dl:
     st = updater.check(download=True)
 check("manifest is read at the newest commit on main (not the CDN-cached branch URL)",
       requested == [updater.COMMITS_ATOM, PINNED_LATEST], str(requested))
-check("newer signed version is reported available (not frozen: no download)", st["available"] is True and st["latest"] == "4.1.0"
+check("newer signed version is reported available (not frozen: no download)", st["available"] is True and st["latest"] == "4.1.1"
       and st["error"] == "" and st["ready"] is False and dl.call_count == 0 and st["can_install"] is False)
 check("check timestamp is recorded", st["checked"] > 0 and updater.state()["available"] is True)
 
@@ -234,7 +234,7 @@ def atom_down_get(url, timeout):
     requested.append(url)
     if url == updater.COMMITS_ATOM:
         raise OSError("feed down")
-    return FakeResp(json.dumps(manifest(version="4.1.0")), url)
+    return FakeResp(json.dumps(manifest(version="4.1.1")), url)
 
 
 with patch.object(updater, "UPDATE_KEYS", (TEST_PUB,)), patch.object(updater, "frozen", return_value=False), \
@@ -250,7 +250,7 @@ check("a commit feed without a commit id yields the timestamped fallback URL",
 # ---------------------------------------------------------------- download verification and staging
 reset_state()
 good = b"new-hrazcode-binary" * 10
-good_info = manifest(version="4.1.0", sha=hashlib.sha256(good).hexdigest(), size=len(good))
+good_info = manifest(version="4.1.1", sha=hashlib.sha256(good).hexdigest(), size=len(good))
 try:
     with patch.object(updater, "_get", side_effect=lambda url, timeout: FakeResp(b"x" * 5, url)):
         updater._download(good_info["url"], good_info["sha256"], good_info["size"], good_info["version"])
@@ -272,7 +272,7 @@ reset_state()
 with patch.object(updater, "_get", side_effect=lambda url, timeout: FakeResp(good, url)) as fg:
     updater._download(good_info["url"], good_info["sha256"], good_info["size"], good_info["version"])
 check("matching download is staged under HrazCode's own names", updater.STAGED_EXE.is_file() and updater.STAGED_META.is_file()
-      and updater._read_staged().get("sha256") == good_info["sha256"] and updater._read_staged().get("version") == "4.1.0")
+      and updater._read_staged().get("sha256") == good_info["sha256"] and updater._read_staged().get("version") == "4.1.1")
 check("the staged file is the downloaded bytes", updater.STAGED_EXE.read_bytes() == good)
 
 # Download through check() while frozen: ready, then already staged so no second download.
@@ -300,7 +300,7 @@ check("frozen exe downloads a newer signed update and becomes ready",
       and first_calls[1] == PINNED_LATEST and first_calls[2] == good_info["url"], str(first_calls))
 check("an already staged update is not downloaded again", len(calls) == 5)
 check("state reports ready/latest/current/can_install for the UI",
-      st2["ready"] is True and st2["latest"] == "4.1.0" and st2["current"] == updater.VERSION and st2["can_install"] is True)
+      st2["ready"] is True and st2["latest"] == "4.1.1" and st2["current"] == updater.VERSION and st2["can_install"] is True)
 
 # Same version with a different sha counts as an update; identical sha does not (no loop).
 reset_state()
@@ -374,7 +374,7 @@ def stage(version, payload=b"new-exe", sha=None):
 
 
 reset_state()
-stage("4.1.0")
+stage("4.1.1")
 seen_env = {}
 with patch.object(updater, "frozen", return_value=False):
     check("install_on_start does nothing when not frozen", updater.install_on_start(["--updated"]) is False)
@@ -393,13 +393,13 @@ with patch.object(updater, "frozen", return_value=True), patch.object(updater, "
           updater.install_on_start(["--updated"]) is False and inst.call_count == 0 and not updater.STAGED_EXE.exists())
 
 reset_state()
-stage("4.1.0", sha="d" * 64)
+stage("4.1.1", sha="d" * 64)
 with patch.object(updater, "frozen", return_value=True), patch.object(updater, "own_sha", return_value="d" * 64), \
         patch.object(updater, "install", return_value=(True, "ok")) as inst:
     check("a staged copy identical to the running exe is not installed", updater.install_on_start(["--updated"]) is False and inst.call_count == 0)
 
 reset_state()
-stage("4.1.0", sha="a" * 64)
+stage("4.1.1", sha="a" * 64)
 with patch.object(updater, "frozen", return_value=True), patch.object(updater, "own_sha", return_value="b" * 64), \
         patch.object(updater, "install", return_value=(True, "ok")) as inst:
     ok = updater.install_on_start(["--updated"])
@@ -422,7 +422,7 @@ inst_dir.mkdir(parents=True, exist_ok=True)
 inst_exe = inst_dir / "HrazCode.exe"
 inst_exe.write_bytes(b"old-exe")
 new_payload = b"new-exe-payload"
-stage("4.1.0", payload=new_payload)
+stage("4.1.1", payload=new_payload)
 fake_env = {
     "_PYI_ARCHIVE_FILE": str(inst_exe), "_PYI_APPLICATION_HOME_DIR": str(SCRATCH / "_MEI12345"),
     "_PYI_PARENT_PROCESS_LEVEL": "1", "_PYI_SPLASH_IPC": "0", "_MEIPASS2": str(SCRATCH / "_MEI12345"),
