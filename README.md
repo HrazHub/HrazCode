@@ -6,8 +6,8 @@ HrazCode gives OpenCode a fresh internet address the moment the limit appears an
 
 ## What's new in 4.1.0
 
-- **Christmas Edition, maxed out** — a full holiday makeover across the deck: a pine garland of twinkling lights and hanging baubles under the title bar, a bigger tree scene with Santa and reindeer, a snowman, the moon and a little snow-dusted pine, a gift bow on the status card, snow caps and candy ribbons on the cards, a wreath and dangling baubles on the rail, a snowy pine-village horizon, denser falling snow, a snow drift in the footer and a **Merry Christmas / Feliz Navidad** chip.
-- **Decoration only** — auto-continue, limit handling, auto-rotate, updates, notices and maintenance are untouched. Every decoration layer ignores clicks, respects the system's reduced-motion setting and stays readable in the dark and light themes.
+- **Christmas Edition, maxed out** — a full holiday makeover across the deck: a pine garland of twinkling lights and hanging baubles under the title bar, a bigger tree scene with Santa and reindeer, a snowman, the moon and a little snow-dusted pine, a gift bow on the status card, snow caps and candy ribbons on the cards, a wreath and dangling baubles on the rail, a snowy pine-village horizon, steady falling snow, a snow drift in the footer and a **Merry Christmas / Feliz Navidad** chip.
+- **Decoration only** — auto-continue, limit handling, auto-rotate, updates, notices and maintenance are untouched. Every decoration layer ignores clicks, respects the system's reduced-motion setting and stays readable in the dark and light themes, and the effects are tuned to stay smooth on slow PCs.
 - **Christmas release notes** — click the version in the top bar to read the 4.1.0 notes; the 4.0.0 notes stay in the release history.
 - **Everything from 4.0.0 stays** — the local-only Insights dashboard, the `Ctrl+K` Command Palette, Backup & Restore, OpenCode Desktop 2.6+ support, signed automatic updates and maintenance notices.
 - **Version 4.1.0 everywhere** — the app, the exe properties, the installer and the website all report the same version.

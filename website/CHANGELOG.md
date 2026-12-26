@@ -10,13 +10,14 @@ The **Christmas Edition**, maxed out: a full holiday makeover across the HrazCod
 - **Bigger Christmas tree scene.** The deck header now shows Santa in his sleigh with two reindeer flying past the moon, a snowman in a top hat and scarf, a little snow-dusted pine, and the decorated tree with a bead garland, glowing star, baubles, twinkling lights, wrapped gifts and a candy cane.
 - **Wrapped-gift cards.** A red-and-gold gift bow on the status card, snow caps and candy ribbons on the cards, festive glows on the action buttons, a red-and-gold total in Token usage, golden ornament dashes with a little star on section labels, and a candy-stripe trim with a golden glow on the release banner.
 - **Christmas on the rail and in the footer.** A pine wreath with berries and a red bow, dangling baubles along the rail edge, a snow drift over the footer and a **Merry Christmas / Feliz Navidad** chip beside the credit.
-- **Whole-window ambience.** Cranberry, gold and pine-green glows, a snowy pine-village horizon behind the deck and denser falling snow in two layers.
+- **Whole-window ambience.** Cranberry, gold and pine-green glows, a snowy pine-village horizon behind the deck and steady falling snow.
 - **Christmas Edition release notes.** The What's new panel opens on 4.1.0 with the upgraded decoration list and keeps 4.0.0 in the release history.
 
 ### Improvements
 
 - **Never in the way.** Every decoration layer ignores clicks and keeps the layout: buttons, switches, limit cards and logs work exactly as before.
 - **Themes, motion and language.** The decorations stay readable in the dark and light themes, respect the system's reduced-motion setting, and every new text is translated in English and Spanish.
+- **Light on the PC, no lag.** The decoration pass was tuned so the deck stays smooth even on laptops and software-rendered WebView2: snow is a single seamless layer, the aurora glow is static, the title bar and rail no longer blur the moving backdrop, the bulbs twinkle with plain opacity, and the snow, garland and scene pause while the window is hidden.
 
 ### Kept exactly as before
 

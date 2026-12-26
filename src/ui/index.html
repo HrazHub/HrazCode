@@ -3161,7 +3161,8 @@
       radial-gradient(920px 560px at 100% 6%, rgba(46, 214, 130, 0.17), transparent 62%),
       radial-gradient(900px 540px at 6% 100%, rgba(255, 196, 64, 0.16), transparent 64%),
       radial-gradient(860px 560px at 96% 100%, rgba(255, 86, 106, 0.12), transparent 64%);
-    animation: xmasAurora 11s var(--ease-in-out) infinite alternate;
+    /* Static on purpose: animating the opacity of a full-window gradient layer forces
+       the whole deck to be re-blended every frame, which is what made slow PCs lag. */
   }
   html[data-theme="light"] .xmas-aurora {
     background:
@@ -3169,10 +3170,6 @@
       radial-gradient(920px 560px at 100% 6%, rgba(46, 190, 120, 0.14), transparent 62%),
       radial-gradient(900px 540px at 6% 100%, rgba(255, 190, 70, 0.17), transparent 64%),
       radial-gradient(860px 560px at 96% 100%, rgba(255, 110, 120, 0.11), transparent 64%);
-  }
-  @keyframes xmasAurora {
-    from { opacity: 0.82; }
-    to { opacity: 1; }
   }
   .xmas-village {
     position: absolute;
@@ -3185,7 +3182,7 @@
   }
   html[data-theme="light"] .xmas-village { opacity: 0.3; }
 
-  /* ---------- Falling snow (background + sparse foreground) ---------- */
+  /* ---------- Falling snow (one light, seamless layer) ---------- */
   .xmas-snow {
     --snow-1: rgba(255, 255, 255, 0.94);
     --snow-2: rgba(226, 242, 255, 0.80);
@@ -3204,11 +3201,15 @@
     --snow-3: rgba(68, 114, 180, 0.58);
     --snow-4: rgba(118, 158, 214, 0.46);
   }
-  .xmas-snow::before,
-  .xmas-snow::after {
+  /* Perf: one single full-window snow layer (small, medium and a few bigger flakes mixed
+     in one tile) instead of three stacked full-screen layers. Software-rendered WebView2
+     has to blend every full-window layer on every frame, so each extra one cost real FPS.
+     The layer is inset by its travel distance (--snow-h), so the loop is seamless and the
+     top edge never runs out of snow. */
+  .xmas-snow::before {
     content: "";
     position: absolute;
-    inset: -260px 0;
+    inset: calc(var(--snow-h, 260px) * -1) 0;
     pointer-events: none;
     will-change: transform;
   }
@@ -3228,63 +3229,36 @@
       radial-gradient(2.3px 2.3px at 226px 148px, var(--snow-4) 50%, transparent 54%),
       radial-gradient(1.8px 1.8px at 286px 182px, var(--snow-2) 50%, transparent 54%),
       radial-gradient(2.0px 2.0px at 318px 60px, var(--snow-1) 50%, transparent 54%),
-      radial-gradient(2.2px 2.2px at 98px 232px, var(--snow-3) 50%, transparent 54%);
-    background-size: 360px 260px;
-    animation: xmasSnow 24s linear infinite;
-    opacity: 0.8;
-  }
-  .xmas-snow::after {
-    --snow-h: 180px;
-    background-image:
+      radial-gradient(2.2px 2.2px at 98px 232px, var(--snow-3) 50%, transparent 54%),
       radial-gradient(1.4px 1.4px at 44px 22px, var(--snow-2) 50%, transparent 54%),
       radial-gradient(1.9px 1.9px at 132px 74px, var(--snow-1) 50%, transparent 54%),
       radial-gradient(1.3px 1.3px at 206px 136px, var(--snow-3) 50%, transparent 54%),
       radial-gradient(1.6px 1.6px at 86px 158px, var(--snow-4) 50%, transparent 54%),
       radial-gradient(1.5px 1.5px at 268px 110px, var(--snow-2) 50%, transparent 54%),
       radial-gradient(1.7px 1.7px at 172px 44px, var(--snow-1) 50%, transparent 54%),
-      radial-gradient(1.5px 1.5px at 36px 128px, var(--snow-4) 50%, transparent 54%);
-    background-size: 250px 180px;
-    animation: xmasSnow 16s linear infinite;
-    opacity: 0.64;
+      radial-gradient(1.5px 1.5px at 36px 128px, var(--snow-4) 50%, transparent 54%),
+      radial-gradient(3.4px 3.4px at 116px 214px, var(--snow-1) 50%, transparent 55%),
+      radial-gradient(2.8px 2.8px at 250px 96px, var(--snow-2) 50%, transparent 55%),
+      radial-gradient(3.8px 3.8px at 334px 168px, var(--snow-3) 50%, transparent 55%),
+      radial-gradient(2.6px 2.6px at 66px 44px, var(--snow-4) 50%, transparent 55%);
+    background-size: 360px 260px;
+    animation: xmasSnow 24s linear infinite;
+    opacity: 0.8;
   }
   @keyframes xmasSnow {
     from { transform: translate3d(0, 0, 0); }
     to { transform: translate3d(0, var(--snow-h, 260px), 0); }
   }
-  .xmas-snow.front {
-    z-index: 25;
-    --snow-1: rgba(255, 255, 255, 0.66);
-    --snow-2: rgba(226, 242, 255, 0.52);
-    --snow-3: rgba(255, 255, 255, 0.58);
-    --snow-4: rgba(226, 242, 255, 0.46);
-  }
-  html[data-theme="light"] .xmas-snow.front {
-    --snow-1: rgba(255, 255, 255, 0.86);
-    --snow-2: rgba(255, 255, 255, 0.70);
-    --snow-3: rgba(255, 255, 255, 0.80);
-    --snow-4: rgba(255, 255, 255, 0.62);
-  }
-  .xmas-snow.front::before {
-    --snow-h: 380px;
-    background-image:
-      radial-gradient(3.6px 3.6px at 46px 70px, var(--snow-1) 50%, transparent 56%),
-      radial-gradient(2.5px 2.5px at 294px 182px, var(--snow-2) 50%, transparent 56%),
-      radial-gradient(4.2px 4.2px at 418px 318px, var(--snow-3) 50%, transparent 56%),
-      radial-gradient(2.2px 2.2px at 162px 286px, var(--snow-4) 50%, transparent 56%),
-      radial-gradient(3.0px 3.0px at 96px 156px, var(--snow-2) 50%, transparent 56%),
-      radial-gradient(2.8px 2.8px at 372px 92px, var(--snow-4) 50%, transparent 56%),
-      radial-gradient(3.4px 3.4px at 472px 244px, var(--snow-1) 50%, transparent 56%);
-    background-size: 520px 380px;
-    animation: xmasSnow 34s linear infinite;
-    opacity: 0.74;
-  }
-  .xmas-snow.front::after { display: none; }
 
   /* ---------- Title bar: warm glass + candy-cane edge + pine garland ---------- */
   .topbar {
     background:
       linear-gradient(90deg, rgba(255, 88, 106, 0.13), transparent 28%, transparent 72%, rgba(62, 230, 164, 0.12)),
-      linear-gradient(180deg, rgba(22, 13, 20, 0.93), rgba(8, 17, 14, 0.88));
+      linear-gradient(180deg, rgba(22, 13, 20, 0.95), rgba(8, 17, 14, 0.92));
+    /* Perf: no backdrop blur on the title bar or the rail. Both are already near-opaque,
+       and blurring a backdrop that has snow moving behind it re-blurs every frame. */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   html[data-theme="light"] .topbar {
     background:
@@ -3314,9 +3288,7 @@
     align-items: flex-start;
     overflow: hidden;
     pointer-events: none;
-    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.35));
   }
-  html[data-theme="light"] .xmas-lights { filter: drop-shadow(0 3px 4px rgba(24, 48, 92, 0.18)); }
   .xmas-lights svg {
     flex: 0 0 150px;
     width: 150px;
@@ -3329,9 +3301,11 @@
     animation: xmasTwinkle 2.4s var(--ease-in-out) infinite;
     animation-delay: var(--d, 0s);
   }
+  /* Opacity only: animating `filter` here re-rasterised every bulb (and any filter on an
+     ancestor SVG) on each frame. */
   @keyframes xmasTwinkle {
-    0%, 100% { opacity: 1; filter: brightness(1.1); }
-    50% { opacity: 0.55; filter: brightness(0.82); }
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
   }
 
   /* ---------- Santa hat on the HrazCode mark + festive version pill ---------- */
@@ -3390,7 +3364,9 @@
   .rail {
     background:
       linear-gradient(180deg, rgba(255, 88, 106, 0.06), transparent 26%, transparent 74%, rgba(62, 230, 164, 0.07)),
-      linear-gradient(180deg, rgba(20, 14, 20, 0.91), rgba(7, 15, 13, 0.94));
+      linear-gradient(180deg, rgba(20, 14, 20, 0.94), rgba(7, 15, 13, 0.96));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   html[data-theme="light"] .rail {
     background:
@@ -3531,7 +3507,6 @@
       radial-gradient(circle at 50% 26%, rgba(255, 200, 61, 0.26), transparent 44%),
       radial-gradient(circle at 12% 36%, rgba(255, 88, 106, 0.16), transparent 46%),
       radial-gradient(circle at 90% 16%, rgba(255, 244, 201, 0.16), transparent 40%);
-    filter: blur(3px);
     animation: xmasHalo 5.5s var(--ease-in-out) infinite;
     pointer-events: none;
   }
@@ -3554,9 +3529,7 @@
     height: 145px;
     transform: translateX(-50%);
     overflow: visible;
-    filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.38));
   }
-  html[data-theme="light"] .xmas-tree { filter: drop-shadow(0 10px 14px rgba(24, 48, 92, 0.22)); }
   .xmas-scene .xb1 { animation: xmasTwinkle 2.6s var(--ease-in-out) infinite; }
   .xmas-scene .xb2 { animation: xmasTwinkle 2.6s var(--ease-in-out) -0.9s infinite; }
   .xmas-scene .xb3 { animation: xmasTwinkle 2.6s var(--ease-in-out) -1.7s infinite; }
@@ -3614,11 +3587,6 @@
     border: 1px solid rgba(255, 196, 84, 0.62);
     background: linear-gradient(180deg, rgba(255, 88, 106, 0.36), rgba(62, 230, 164, 0.18));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 18px rgba(255, 88, 106, 0.26);
-    animation: xmasChipGlow 3.4s var(--ease-in-out) infinite;
-  }
-  @keyframes xmasChipGlow {
-    0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 14px rgba(255, 88, 106, 0.22); }
-    50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 22px rgba(255, 196, 84, 0.42); }
   }
   .xmas-chip svg {
     width: 13px;
@@ -3632,7 +3600,6 @@
     border-color: rgba(199, 82, 24, 0.45);
     background: linear-gradient(180deg, rgba(255, 196, 84, 0.42), rgba(62, 230, 164, 0.20));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 8px rgba(230, 57, 80, 0.12);
-    animation: none;
   }
   html[data-theme="light"] .xmas-chip svg { color: #0f8a5b; filter: none; }
 
@@ -4072,10 +4039,20 @@
       scroll-behavior: auto !important;
     }
     .deck-radar::before, .rail-led, .tb.on .tb-live, .health-progress.indeterminate .hp-fill, .stripes-band, .nb.stripes::before,
-    .xmas-snow::before, .xmas-snow::after, .xmas-aurora, .xmas-lights .g-b, .xmas-scene::before, .xmas-scene .xb1,
+    .xmas-snow::before, .xmas-lights .g-b, .xmas-scene::before, .xmas-scene .xb1,
     .xmas-scene .xb2, .xmas-scene .xb3, .xmas-scene .x-star, .xmas-scene .x-glint, .xmas-scene .x-sleigh,
-    .xmas-scene .x-snow, .xmas-scene .x-snowman, .xmas-scene .x-pine, .rail-wreath, .xmas-rail-hang i,
-    .xmas-chip { animation: none !important; }
+    .xmas-scene .x-snow, .xmas-scene .x-snowman, .xmas-scene .x-pine, .rail-wreath, .xmas-rail-hang i
+    { animation: none !important; }
+  }
+
+  /* While the window is hidden or minimised, freeze the decorative animations too
+     (initXmasLights toggles html.xmas-paused), so the tray app doesn't animate in the background. */
+  html.xmas-paused .xmas-snow::before, html.xmas-paused .xmas-lights .g-b, html.xmas-paused .xmas-scene::before,
+  html.xmas-paused .xmas-scene .xb1, html.xmas-paused .xmas-scene .xb2, html.xmas-paused .xmas-scene .xb3,
+  html.xmas-paused .xmas-scene .x-star, html.xmas-paused .xmas-scene .x-glint, html.xmas-paused .xmas-scene .x-sleigh,
+  html.xmas-paused .xmas-scene .x-snow, html.xmas-paused .xmas-scene .x-snowman, html.xmas-paused .xmas-scene .x-pine,
+  html.xmas-paused .rail-wreath, html.xmas-paused .xmas-rail-hang i {
+    animation-play-state: paused !important;
   }
 
 </style>
@@ -4097,7 +4074,6 @@
   <!-- Christmas decoration layers (v4.1): festive aurora + snowy village, snow behind the deck and a sparse front layer. Visual only. -->
   <div class="xmas-ambient" aria-hidden="true"><div class="xmas-aurora"></div><div class="xmas-village"></div></div>
   <div class="xmas-snow" aria-hidden="true"></div>
-  <div class="xmas-snow front" aria-hidden="true"></div>
   <canvas id="tbFx" class="tb-fx" aria-hidden="true"></canvas>
 
   <!-- Title bar (custom frame: drag to move, double-click to maximize) -->
@@ -5116,7 +5092,7 @@
           <h4 data-i18n="changelog.highlights">Highlights</h4>
           <ul>
             <li data-i18n="changelog.v41h1">Pine garland and bigger tree scene: the title bar now hangs a rope-light garland with twinkling bulbs and baubles, and the header scene adds Santa in his sleigh with reindeer, a snowman, a moon, a little snow-dusted pine and a bead garland on the tree.</li>
-            <li data-i18n="changelog.v41h2">Christmas everywhere you look: gift bows, snow caps, candy ribbons, holly and a golden star on the cards, a wreath and dangling baubles on the rail, a snow drift and Merry Christmas chip in the footer, a snowy pine village behind the deck and denser falling snow.</li>
+            <li data-i18n="changelog.v41h2">Christmas everywhere you look: gift bows, snow caps, candy ribbons, holly and a golden star on the cards, a wreath and dangling baubles on the rail, a snow drift and Merry Christmas chip in the footer, a snowy pine village behind the deck and steady falling snow.</li>
             <li data-i18n="changelog.v41h3">HrazCode 4.1.0 is the Christmas Edition: a pure visual update on top of 4.0.0.</li>
           </ul>
         </section>
@@ -5125,6 +5101,7 @@
           <ul>
             <li data-i18n="changelog.v41i1">Every decoration layer ignores clicks and keeps the layout: buttons, switches, limit cards and logs work exactly as in 4.0.0.</li>
             <li data-i18n="changelog.v41i2">Snow, garland lights, the sleigh, the wreath and the tree respect the system's reduced-motion setting, and everything stays readable in dark and light themes.</li>
+            <li data-i18n="changelog.v41i3">Light on the PC, no lag: snow is a single seamless layer, the aurora glow is static, the title bar and rail no longer blur the moving backdrop, the bulbs twinkle with plain opacity, and the snow, garland and scene pause while the window is hidden.</li>
           </ul>
         </section>
         <section class="changelog-section">
@@ -5491,10 +5468,11 @@
       "changelog.improvements": "Improvements",
       "changelog.kept": "Kept exactly as before",
       "changelog.v41h1": "Pine garland and bigger tree scene: the title bar now hangs a rope-light garland with twinkling bulbs and baubles, and the header scene adds Santa in his sleigh with reindeer, a snowman, a moon, a little snow-dusted pine and a bead garland on the tree.",
-      "changelog.v41h2": "Christmas everywhere you look: gift bows, snow caps, candy ribbons, holly and a golden star on the cards, a wreath and dangling baubles on the rail, a snow drift and Merry Christmas chip in the footer, a snowy pine village behind the deck and denser falling snow.",
+      "changelog.v41h2": "Christmas everywhere you look: gift bows, snow caps, candy ribbons, holly and a golden star on the cards, a wreath and dangling baubles on the rail, a snow drift and Merry Christmas chip in the footer, a snowy pine village behind the deck and steady falling snow.",
       "changelog.v41h3": "HrazCode 4.1.0 is the Christmas Edition: a pure visual update on top of 4.0.0.",
       "changelog.v41i1": "Every decoration layer ignores clicks and keeps the layout: buttons, switches, limit cards and logs work exactly as in 4.0.0.",
       "changelog.v41i2": "Snow, garland lights, the sleigh, the wreath and the tree respect the system's reduced-motion setting, and everything stays readable in dark and light themes.",
+      "changelog.v41i3": "Light on the PC, no lag: snow is a single seamless layer, the aurora glow is static, the title bar and rail no longer blur the moving backdrop, the bulbs twinkle with plain opacity, and the snow, garland and scene pause while the window is hidden.",
       "changelog.v41k1": "OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates, notices and maintenance are untouched.",
       "changelog.v41k2": "No accounts, no ads, no ranking, nothing uploaded: HrazCode stays local and offline as before.",
       "changelog.v41k3": "The HrazCode mark, the Early Access badge and the based on the original : Harraz footer stay right where they belong.",
@@ -6265,6 +6243,7 @@
       "changelog.v41h3": "HrazCode 4.1.0 es la Edición Navidad: una actualización puramente visual sobre 4.0.0.",
       "changelog.v41i1": "Cada capa de decoración ignora los clics y mantiene el diseño: botones, interruptores, avisos de límite y registros funcionan exactamente igual que en 4.0.0.",
       "changelog.v41i2": "La nieve, las luces de la guirnalda, el trineo, la corona y el árbol respetan la opción de movimiento reducido del sistema, y todo se sigue leyendo bien en los temas oscuro y claro.",
+      "changelog.v41i3": "Ligero en el PC, sin tirones: la nieve es una sola capa continua, el resplandor de aurora es estático, la barra de título y la barra lateral ya no desenfocan el fondo en movimiento, las bombillas parpadean solo con opacidad y la nieve, la guirnalda y la escena se pausan mientras la ventana está oculta.",
       "changelog.v41k1": "El manejo del límite en OpenCode Desktop y CLI, el giro automático, el continuar automático, las actualizaciones, los avisos y el mantenimiento no se tocan.",
       "changelog.v41k2": "Sin cuentas, sin anuncios, sin ranking y sin subir nada: HrazCode sigue siendo local y offline como antes.",
       "changelog.v41k3": "La marca HrazCode, la insignia Early Access y el pie based on the original : Harraz se quedan donde deben.",
@@ -7083,6 +7062,10 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(build, 160);
     });
+    // Freeze the decorative animations while the window is hidden/minimised (see html.xmas-paused).
+    const syncPaused = () => document.documentElement.classList.toggle("xmas-paused", document.hidden);
+    document.addEventListener("visibilitychange", syncPaused);
+    syncPaused();
   }
 
   // A highlight that slides to the active tab instead of jumping (tabs, mode tabs, Simple/Advanced).
