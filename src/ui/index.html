@@ -3132,15 +3132,65 @@
 
   /* ==========================================================================
      CHRISTMAS EDITION (v4.1) — decoration only
-     None of these layers take pointer events or change the deck's behavior.
+     A full festive skin: evergreen / cranberry / gold ambience, a pine garland
+     with lights and baubles under the title bar, a bigger tree scene (Santa
+     and reindeer, snowman, little pine, moon), snow caps and candy ribbons on
+     the cards, a wrapped-gift hero card with a bow, a wreath and dangling
+     ornaments on the rail, and a snow drift over the footer. None of these
+     layers take pointer events or change the deck's behavior.
      ========================================================================== */
+  body {
+    --xmas-snowcap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16'%3E%3Cpath d='M2 15 C8 7 17 4 28 5 C35 1.5 49 1 59 4.5 C68 2 82 2.5 92 6 C101 4.5 112 7.5 118 15 C105 16 94 13.5 82 14.5 C67 16 50 13.5 37 14.5 C24 15.5 11 16.5 2 15 Z' fill='%23ffffff' fill-opacity='.94'/%3E%3Cpath d='M8 15 C21 13 35 14 50 14.8 C66 15.6 84 12.8 100 13.6 C108 14 113 14.4 116 15' fill='none' stroke='%23b7d3f2' stroke-opacity='.6' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+    --xmas-drift: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M0 10 C8 4.5 17 2 27 3 C35 0.8 45 2 53 5 C62 2 73 2 83 4.8 C93 1.8 105 3 113 6.2 C116 7.2 118.5 8.6 120 10 Z' fill='%23ffffff' fill-opacity='.92'/%3E%3Cpath d='M0 10 C20 8.4 42 9.4 62 9.8 C82 10.2 102 8.6 120 9.6 L120 10 Z' fill='%23b7d3f2' fill-opacity='.5'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- Whole-window ambience: festive aurora + snowy village ---------- */
+  .xmas-ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+    contain: strict;
+  }
+  .xmas-aurora {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(980px 560px at 0% 4%, rgba(255, 70, 92, 0.20), transparent 62%),
+      radial-gradient(920px 560px at 100% 6%, rgba(46, 214, 130, 0.17), transparent 62%),
+      radial-gradient(900px 540px at 6% 100%, rgba(255, 196, 64, 0.16), transparent 64%),
+      radial-gradient(860px 560px at 96% 100%, rgba(255, 86, 106, 0.12), transparent 64%);
+    animation: xmasAurora 11s var(--ease-in-out) infinite alternate;
+  }
+  html[data-theme="light"] .xmas-aurora {
+    background:
+      radial-gradient(980px 560px at 0% 4%, rgba(255, 120, 130, 0.15), transparent 62%),
+      radial-gradient(920px 560px at 100% 6%, rgba(46, 190, 120, 0.14), transparent 62%),
+      radial-gradient(900px 540px at 6% 100%, rgba(255, 190, 70, 0.17), transparent 64%),
+      radial-gradient(860px 560px at 96% 100%, rgba(255, 110, 120, 0.11), transparent 64%);
+  }
+  @keyframes xmasAurora {
+    from { opacity: 0.82; }
+    to { opacity: 1; }
+  }
+  .xmas-village {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 150px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 150'%3E%3Cg fill='%230c3a2b' opacity='.72'%3E%3Cpath d='M42.0 92.0 L49.1 110.6 L45.7 110.6 L52.5 125.6 L47.8 125.6 L56.6 141.9 L44.0 150.0 L44.0 155.2 L40.0 155.2 L40.0 150.0 L27.4 141.9 L36.2 125.6 L31.5 125.6 L38.3 110.6 L34.9 110.6 Z'/%3E%3Cpath d='M128.0 76.0 L136.8 99.7 L132.6 99.7 L141.0 118.9 L135.1 118.9 L146.1 139.6 L130.5 150.0 L130.5 156.7 L125.5 156.7 L125.5 150.0 L109.9 139.6 L120.9 118.9 L115.0 118.9 L123.4 99.7 L119.2 99.7 Z'/%3E%3Cpath d='M214.0 98.0 L220.3 114.6 L217.3 114.6 L223.3 128.2 L219.1 128.2 L226.9 142.7 L215.8 150.0 L215.8 154.7 L212.2 154.7 L212.2 150.0 L201.1 142.7 L208.9 128.2 L204.7 128.2 L210.7 114.6 L207.7 114.6 Z'/%3E%3Cpath d='M318.0 82.0 L326.4 103.8 L322.4 103.8 L330.4 121.4 L324.8 121.4 L335.2 140.5 L320.4 150.0 L320.4 156.1 L315.6 156.1 L315.6 150.0 L300.8 140.5 L311.2 121.4 L305.6 121.4 L313.6 103.8 L309.6 103.8 Z'/%3E%3Cpath d='M404.0 96.0 L410.7 113.3 L407.5 113.3 L413.9 127.3 L409.4 127.3 L417.8 142.4 L405.9 150.0 L405.9 154.9 L402.1 154.9 L402.1 150.0 L390.2 142.4 L398.6 127.3 L394.1 127.3 L400.5 113.3 L397.3 113.3 Z'/%3E%3Cpath d='M512.0 78.0 L520.8 101.0 L516.6 101.0 L525.0 119.8 L519.1 119.8 L530.1 139.9 L514.5 150.0 L514.5 156.5 L509.5 156.5 L509.5 150.0 L493.9 139.9 L504.9 119.8 L499.0 119.8 L507.4 101.0 L503.2 101.0 Z'/%3E%3Cpath d='M606.0 92.0 L613.1 110.6 L609.7 110.6 L616.5 125.6 L611.8 125.6 L620.6 141.9 L608.0 150.0 L608.0 155.2 L604.0 155.2 L604.0 150.0 L591.4 141.9 L600.2 125.6 L595.5 125.6 L602.3 110.6 L598.9 110.6 Z'/%3E%3Cpath d='M690.0 84.0 L698.0 105.1 L694.2 105.1 L701.8 122.3 L696.5 122.3 L706.3 140.8 L692.3 150.0 L692.3 155.9 L687.7 155.9 L687.7 150.0 L673.7 140.8 L683.5 122.3 L678.2 122.3 L685.8 105.1 L682.0 105.1 Z'/%3E%3C/g%3E%3Cg fill='%23072b1f' opacity='.92'%3E%3Cpath d='M86.0 64.0 L96.9 91.5 L91.7 91.5 L102.1 113.9 L94.8 113.9 L108.4 138.0 L89.1 150.0 L89.1 157.7 L82.9 157.7 L82.9 150.0 L63.6 138.0 L77.2 113.9 L69.9 113.9 L80.3 91.5 L75.1 91.5 Z'/%3E%3Cpath d='M252.0 80.0 L261.2 102.4 L256.8 102.4 L265.6 120.6 L259.5 120.6 L270.9 140.2 L254.6 150.0 L254.6 156.3 L249.4 156.3 L249.4 150.0 L233.1 140.2 L244.5 120.6 L238.4 120.6 L247.2 102.4 L242.8 102.4 Z'/%3E%3Cpath d='M366.0 58.0 L377.8 87.4 L372.2 87.4 L383.4 111.4 L375.5 111.4 L390.1 137.1 L369.4 150.0 L369.4 158.3 L362.6 158.3 L362.6 150.0 L341.9 137.1 L356.5 111.4 L348.6 111.4 L359.8 87.4 L354.2 87.4 Z'/%3E%3Cpath d='M468.0 74.0 L477.7 98.3 L473.1 98.3 L482.3 118.1 L475.8 118.1 L487.8 139.4 L470.8 150.0 L470.8 156.8 L465.2 156.8 L465.2 150.0 L448.2 139.4 L460.2 118.1 L453.7 118.1 L462.9 98.3 L458.3 98.3 Z'/%3E%3Cpath d='M574.0 62.0 L585.3 90.2 L579.9 90.2 L590.7 113.0 L583.2 113.0 L597.2 137.7 L577.2 150.0 L577.2 157.9 L570.8 157.9 L570.8 150.0 L550.8 137.7 L564.8 113.0 L557.3 113.0 L568.1 90.2 L562.7 90.2 Z'/%3E%3Cpath d='M664.0 78.0 L673.2 101.0 L668.8 101.0 L677.6 119.8 L671.5 119.8 L682.9 139.9 L666.6 150.0 L666.6 156.5 L661.4 156.5 L661.4 150.0 L645.1 139.9 L656.5 119.8 L650.4 119.8 L659.2 101.0 L654.8 101.0 Z'/%3E%3C/g%3E%3Cpath d='M0 150 L0 124 C110 104 210 116 340 106 C470 96 590 114 720 102 L720 150 Z' fill='%23dbe9fb' opacity='.10'/%3E%3Cpath d='M0 150 L0 136 C120 122 230 140 350 130 C470 120 590 136 720 126 L720 150 Z' fill='%23eef6ff' opacity='.16'/%3E%3Cpath d='M0 150 L0 144 C140 134 270 148 400 142 C520 136 630 146 720 140 L720 150 Z' fill='%23ffffff' opacity='.12'/%3E%3C/svg%3E") left bottom / 720px 150px repeat-x;
+    opacity: 0.9;
+  }
+  html[data-theme="light"] .xmas-village { opacity: 0.3; }
 
   /* ---------- Falling snow (background + sparse foreground) ---------- */
   .xmas-snow {
-    --snow-1: rgba(255, 255, 255, 0.92);
-    --snow-2: rgba(226, 242, 255, 0.75);
-    --snow-3: rgba(255, 255, 255, 0.80);
-    --snow-4: rgba(226, 242, 255, 0.62);
+    --snow-1: rgba(255, 255, 255, 0.94);
+    --snow-2: rgba(226, 242, 255, 0.80);
+    --snow-3: rgba(255, 255, 255, 0.84);
+    --snow-4: rgba(226, 242, 255, 0.66);
     position: fixed;
     inset: 0;
     z-index: 1;
@@ -3172,10 +3222,16 @@
       radial-gradient(2.1px 2.1px at 258px 204px, var(--snow-1) 50%, transparent 54%),
       radial-gradient(1.4px 1.4px at 182px 142px, var(--snow-4) 50%, transparent 54%),
       radial-gradient(2.4px 2.4px at 332px 118px, var(--snow-3) 50%, transparent 54%),
-      radial-gradient(1.6px 1.6px at 306px 238px, var(--snow-4) 50%, transparent 54%);
+      radial-gradient(1.6px 1.6px at 306px 238px, var(--snow-4) 50%, transparent 54%),
+      radial-gradient(2.0px 2.0px at 58px 88px, var(--snow-2) 50%, transparent 54%),
+      radial-gradient(1.6px 1.6px at 148px 52px, var(--snow-1) 50%, transparent 54%),
+      radial-gradient(2.3px 2.3px at 226px 148px, var(--snow-4) 50%, transparent 54%),
+      radial-gradient(1.8px 1.8px at 286px 182px, var(--snow-2) 50%, transparent 54%),
+      radial-gradient(2.0px 2.0px at 318px 60px, var(--snow-1) 50%, transparent 54%),
+      radial-gradient(2.2px 2.2px at 98px 232px, var(--snow-3) 50%, transparent 54%);
     background-size: 360px 260px;
     animation: xmasSnow 24s linear infinite;
-    opacity: 0.72;
+    opacity: 0.8;
   }
   .xmas-snow::after {
     --snow-h: 180px;
@@ -3183,10 +3239,13 @@
       radial-gradient(1.4px 1.4px at 44px 22px, var(--snow-2) 50%, transparent 54%),
       radial-gradient(1.9px 1.9px at 132px 74px, var(--snow-1) 50%, transparent 54%),
       radial-gradient(1.3px 1.3px at 206px 136px, var(--snow-3) 50%, transparent 54%),
-      radial-gradient(1.6px 1.6px at 86px 158px, var(--snow-4) 50%, transparent 54%);
+      radial-gradient(1.6px 1.6px at 86px 158px, var(--snow-4) 50%, transparent 54%),
+      radial-gradient(1.5px 1.5px at 268px 110px, var(--snow-2) 50%, transparent 54%),
+      radial-gradient(1.7px 1.7px at 172px 44px, var(--snow-1) 50%, transparent 54%),
+      radial-gradient(1.5px 1.5px at 36px 128px, var(--snow-4) 50%, transparent 54%);
     background-size: 250px 180px;
     animation: xmasSnow 16s linear infinite;
-    opacity: 0.58;
+    opacity: 0.64;
   }
   @keyframes xmasSnow {
     from { transform: translate3d(0, 0, 0); }
@@ -3194,10 +3253,10 @@
   }
   .xmas-snow.front {
     z-index: 25;
-    --snow-1: rgba(255, 255, 255, 0.62);
-    --snow-2: rgba(226, 242, 255, 0.48);
-    --snow-3: rgba(255, 255, 255, 0.55);
-    --snow-4: rgba(226, 242, 255, 0.42);
+    --snow-1: rgba(255, 255, 255, 0.66);
+    --snow-2: rgba(226, 242, 255, 0.52);
+    --snow-3: rgba(255, 255, 255, 0.58);
+    --snow-4: rgba(226, 242, 255, 0.46);
   }
   html[data-theme="light"] .xmas-snow.front {
     --snow-1: rgba(255, 255, 255, 0.86);
@@ -3211,74 +3270,68 @@
       radial-gradient(3.6px 3.6px at 46px 70px, var(--snow-1) 50%, transparent 56%),
       radial-gradient(2.5px 2.5px at 294px 182px, var(--snow-2) 50%, transparent 56%),
       radial-gradient(4.2px 4.2px at 418px 318px, var(--snow-3) 50%, transparent 56%),
-      radial-gradient(2.2px 2.2px at 162px 286px, var(--snow-4) 50%, transparent 56%);
+      radial-gradient(2.2px 2.2px at 162px 286px, var(--snow-4) 50%, transparent 56%),
+      radial-gradient(3.0px 3.0px at 96px 156px, var(--snow-2) 50%, transparent 56%),
+      radial-gradient(2.8px 2.8px at 372px 92px, var(--snow-4) 50%, transparent 56%),
+      radial-gradient(3.4px 3.4px at 472px 244px, var(--snow-1) 50%, transparent 56%);
     background-size: 520px 380px;
     animation: xmasSnow 34s linear infinite;
-    opacity: 0.7;
+    opacity: 0.74;
   }
   .xmas-snow.front::after { display: none; }
 
-  /* ---------- String lights under the title bar ---------- */
+  /* ---------- Title bar: warm glass + candy-cane edge + pine garland ---------- */
+  .topbar {
+    background:
+      linear-gradient(90deg, rgba(255, 88, 106, 0.13), transparent 28%, transparent 72%, rgba(62, 230, 164, 0.12)),
+      linear-gradient(180deg, rgba(22, 13, 20, 0.93), rgba(8, 17, 14, 0.88));
+  }
+  html[data-theme="light"] .topbar {
+    background:
+      linear-gradient(90deg, rgba(255, 120, 130, 0.15), transparent 28%, transparent 72%, rgba(46, 190, 120, 0.15)),
+      linear-gradient(180deg, rgba(255, 251, 246, 0.96), rgba(247, 244, 238, 0.9));
+  }
+  .topbar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    z-index: 46;
+    pointer-events: none;
+    background: repeating-linear-gradient(115deg, #e63950 0 8px, #fff6f2 8px 16px);
+    opacity: 0.92;
+  }
   .xmas-lights {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -8px;
-    height: 9px;
+    top: 100%;
+    height: 40px;
     z-index: 45;
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
-    padding: 0 8px;
+    overflow: hidden;
     pointer-events: none;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.35));
   }
-  .xmas-lights::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 1.5px;
-    background: linear-gradient(90deg, transparent, rgba(2, 6, 12, 0.95) 2%, rgba(2, 6, 12, 0.95) 98%, transparent);
-  }
-  html[data-theme="light"] .xmas-lights::before {
-    background: linear-gradient(90deg, transparent, rgba(30, 52, 84, 0.6) 2%, rgba(30, 52, 84, 0.6) 98%, transparent);
-  }
-  .xmas-lights i {
-    --c: #ff5b6a;
-    --hi: #ffd4d8;
-    --glow: rgba(255, 91, 106, 0.7);
-    position: relative;
+  html[data-theme="light"] .xmas-lights { filter: drop-shadow(0 3px 4px rgba(24, 48, 92, 0.18)); }
+  .xmas-lights svg {
+    flex: 0 0 150px;
+    width: 150px;
+    height: 40px;
     display: block;
-    flex: 0 0 auto;
-    width: 6px;
-    height: 8.5px;
-    margin-top: calc(var(--drop, 0px) + 0.5px);
-    border-radius: 44% 44% 56% 56% / 36% 36% 68% 68%;
-    background: radial-gradient(circle at 36% 28%, #fff 0 9%, var(--hi) 25%, var(--c) 68%, rgba(20, 8, 14, 0.55) 100%);
-    box-shadow: 0 0 8px 1px var(--glow), 0 0 2px var(--c);
+    margin-top: -1px;
+    overflow: visible;
+  }
+  .xmas-lights .g-b {
     animation: xmasTwinkle 2.4s var(--ease-in-out) infinite;
-    animation-delay: calc(var(--i, 0) * -0.31s);
+    animation-delay: var(--d, 0s);
   }
-  .xmas-lights i::before {
-    content: "";
-    position: absolute;
-    top: -2px;
-    left: 50%;
-    width: 3px;
-    height: 2.5px;
-    margin-left: -1.5px;
-    border-radius: 1px 1px 0 0;
-    background: #1a2433;
-  }
-  html[data-theme="light"] .xmas-lights i::before { background: #53657f; }
-  .xmas-lights i.c0 { --c: #ff586a; --hi: #ffd4d8; --glow: rgba(255, 88, 106, 0.72); }
-  .xmas-lights i.c1 { --c: #ffc83d; --hi: #fff1b8; --glow: rgba(255, 200, 61, 0.68); }
-  .xmas-lights i.c2 { --c: #3ee6a4; --hi: #d5ffec; --glow: rgba(62, 230, 164, 0.64); }
-  .xmas-lights i.c3 { --c: #5fdcff; --hi: #ddf9ff; --glow: rgba(95, 220, 255, 0.68); }
   @keyframes xmasTwinkle {
-    0%, 100% { opacity: 1; filter: brightness(1.08); }
-    50% { opacity: 0.58; filter: brightness(0.86); }
+    0%, 100% { opacity: 1; filter: brightness(1.1); }
+    50% { opacity: 0.55; filter: brightness(0.82); }
   }
 
   /* ---------- Santa hat on the HrazCode mark + festive version pill ---------- */
@@ -3292,10 +3345,10 @@
   .brand-mark .logo { width: 28px; height: 28px; }
   .santa-hat {
     position: absolute;
-    top: -7px;
-    right: -10px;
-    width: 26px;
-    height: 20px;
+    top: -8px;
+    right: -11px;
+    width: 28px;
+    height: 21px;
     z-index: 3;
     transform: rotate(8deg);
     transform-origin: 60% 90%;
@@ -3305,9 +3358,9 @@
   html[data-theme="light"] .santa-hat { filter: drop-shadow(0 2px 3px rgba(24, 48, 92, 0.25)); }
   #appVersion {
     color: #ffe2a6;
-    border-color: rgba(255, 196, 84, 0.55);
-    background: linear-gradient(180deg, rgba(255, 88, 106, 0.22), rgba(255, 196, 84, 0.12));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 12px rgba(255, 196, 84, 0.10);
+    border-color: rgba(255, 196, 84, 0.6);
+    background: linear-gradient(180deg, rgba(255, 88, 106, 0.26), rgba(255, 196, 84, 0.14));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 0 14px rgba(255, 196, 84, 0.14);
   }
   #appVersion::before {
     content: "✦";
@@ -3319,59 +3372,174 @@
   button#appVersion:hover:not(:disabled) {
     color: #fff7e0;
     border-color: #ffd15c;
-    background: linear-gradient(180deg, rgba(255, 88, 106, 0.32), rgba(255, 196, 84, 0.20));
+    background: linear-gradient(180deg, rgba(255, 88, 106, 0.36), rgba(255, 196, 84, 0.22));
   }
   html[data-theme="light"] #appVersion {
     color: #8f3a12;
-    border-color: rgba(214, 100, 30, 0.45);
-    background: linear-gradient(180deg, rgba(255, 196, 84, 0.34), rgba(255, 88, 106, 0.12));
+    border-color: rgba(214, 100, 30, 0.48);
+    background: linear-gradient(180deg, rgba(255, 196, 84, 0.38), rgba(255, 88, 106, 0.14));
   }
   html[data-theme="light"] button#appVersion:hover:not(:disabled) {
     color: #5b1e08;
     border-color: #c96b13;
-    background: linear-gradient(180deg, rgba(255, 196, 84, 0.5), rgba(255, 88, 106, 0.18));
+    background: linear-gradient(180deg, rgba(255, 196, 84, 0.55), rgba(255, 88, 106, 0.2));
   }
   html[data-theme="light"] button.ver:hover:not(:disabled) { color: #5b1e08; }
 
-  /* ---------- Holly on the rail + festive active marker ---------- */
-  .rail-holly {
-    width: 30px;
-    height: 19px;
-    display: block;
-    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
+  /* ---------- Rail: warm glass, wreath, dangling baubles, festive active marker ---------- */
+  .rail {
+    background:
+      linear-gradient(180deg, rgba(255, 88, 106, 0.06), transparent 26%, transparent 74%, rgba(62, 230, 164, 0.07)),
+      linear-gradient(180deg, rgba(20, 14, 20, 0.91), rgba(7, 15, 13, 0.94));
   }
-  html[data-theme="light"] .rail-holly { filter: drop-shadow(0 2px 3px rgba(24, 48, 92, 0.18)); }
-  .rail-head { margin-bottom: 10px; }
-  .rail-code { color: var(--amber-text); letter-spacing: 1.4px; }
+  html[data-theme="light"] .rail {
+    background:
+      linear-gradient(180deg, rgba(255, 120, 130, 0.08), transparent 26%, transparent 74%, rgba(46, 190, 120, 0.09)),
+      linear-gradient(180deg, rgba(255, 251, 246, 0.95), rgba(244, 247, 241, 0.95));
+  }
+  .rail-head { gap: 3px; margin-bottom: 8px; }
+  .rail-wreath {
+    width: 42px;
+    height: 42px;
+    display: block;
+    overflow: visible;
+    transform-origin: 50% 6%;
+    animation: xmasSwing 6.5s var(--ease-in-out) infinite;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4));
+  }
+  html[data-theme="light"] .rail-wreath { filter: drop-shadow(0 2px 4px rgba(24, 48, 92, 0.22)); }
+  .rail-code { color: #ffd66b; letter-spacing: 1.5px; }
+  html[data-theme="light"] .rail-code { color: #a2410c; }
+  .rail-nav { gap: 5px; }
+  .rail-btn { height: 58px; }
+  .rail-btn:hover:not(.active) {
+    color: #fff3da;
+    border-color: rgba(255, 196, 84, 0.24);
+    background: rgba(255, 196, 84, 0.07);
+  }
+  html[data-theme="light"] .rail-btn:hover:not(.active) {
+    color: #7a1e12;
+    border-color: rgba(199, 82, 24, 0.24);
+    background: rgba(255, 196, 84, 0.14);
+  }
+  .rail-btn.active {
+    color: #ffe2a6;
+    background: linear-gradient(180deg, rgba(255, 88, 106, 0.26), rgba(255, 196, 84, 0.08));
+    border-color: rgba(255, 196, 84, 0.52);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 24px rgba(0, 0, 0, 0.28), 0 0 22px rgba(255, 88, 106, 0.22);
+  }
+  html[data-theme="light"] .rail-btn.active {
+    color: #9a2d16;
+    background: linear-gradient(180deg, rgba(255, 120, 130, 0.2), rgba(255, 196, 84, 0.1));
+    border-color: rgba(199, 82, 24, 0.4);
+    box-shadow: 0 8px 20px rgba(24, 48, 92, 0.10), 0 0 18px rgba(230, 57, 80, 0.12);
+  }
   .rail-btn.active::after {
     background: linear-gradient(180deg, #ffd15c, #ff5b6a 52%, #3ee6a4);
-    box-shadow: 0 0 12px rgba(255, 196, 84, 0.55);
+    box-shadow: 0 0 12px rgba(255, 88, 106, 0.65);
+  }
+  .rail-led {
+    background: #ff5b6a;
+    box-shadow: 0 0 0 4px rgba(255, 88, 106, 0.16), 0 0 14px #ff5b6a;
+  }
+  .rail-tag { color: #d8c5a2; }
+  html[data-theme="light"] .rail-tag { color: #8a7658; }
+  .xmas-rail-hang {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .xmas-rail-hang i {
+    position: absolute;
+    left: -7px;
+    top: var(--y);
+    display: block;
+    width: 14px;
+    transform-origin: 50% 0;
+    animation: xmasSwing 5.6s var(--ease-in-out) infinite;
+    animation-delay: var(--d, 0s);
+  }
+  .xmas-rail-hang i::before {
+    content: "";
+    display: block;
+    width: 1px;
+    height: var(--len);
+    margin: 0 auto;
+    background: linear-gradient(180deg, rgba(255, 209, 92, 0.05), rgba(255, 209, 92, 0.7));
+  }
+  .xmas-rail-hang i::after {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, #ffffff 0 9%, var(--hi) 28%, var(--c) 66%, var(--lo) 100%);
+    box-shadow: 0 0 10px var(--glow), inset -2px -2px 4px rgba(0, 0, 0, 0.28);
+  }
+  .xmas-rail-hang i.h1 { --y: 120px; --len: 86px; --c: #ff586a; --hi: #ffd4d8; --lo: #8f1022; --glow: rgba(255, 88, 106, 0.55); --d: -0.7s; }
+  .xmas-rail-hang i.h2 { --y: 150px; --len: 148px; --c: #ffc83d; --hi: #fff1b8; --lo: #9a6508; --glow: rgba(255, 200, 61, 0.5); --d: -2.1s; }
+  .xmas-rail-hang i.h3 { --y: 170px; --len: 176px; --c: #3ee6a4; --hi: #d5ffec; --lo: #0d704d; --glow: rgba(62, 230, 164, 0.5); --d: -3.4s; }
+  @keyframes xmasSwing {
+    0%, 100% { transform: rotate(-2.6deg); }
+    50% { transform: rotate(2.6deg); }
   }
 
-  /* ---------- Christmas scene in the deck header (replaces the radar) ---------- */
+  /* ---------- Deck head: bigger Christmas scene + festive title ---------- */
+  .deck-head { padding-top: 46px; padding-bottom: 16px; }
+  .deck-kicker { color: #ffd66b; }
+  html[data-theme="light"] .deck-kicker { color: #a2410c; }
+  .deck-glyph {
+    background: linear-gradient(135deg, #ff586a, #ffd15c);
+    box-shadow: 0 0 10px rgba(255, 88, 106, 0.65);
+  }
+  .deck-slash { color: rgba(255, 209, 146, 0.55); }
+  .deck-kicker .only-simple, .deck-kicker .only-advanced { color: #8bf2bd; }
+  html[data-theme="light"] .deck-kicker .only-simple,
+  html[data-theme="light"] .deck-kicker .only-advanced { color: #0f7a52; }
+  .deck-title {
+    background: linear-gradient(100deg, #fff8ec 0%, #ffffff 36%, #ffd66b 72%, #ff9ea2 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  html[data-theme="light"] .deck-title {
+    background: linear-gradient(100deg, #2b1608 0%, #3b1c0c 42%, #a8320f 76%, #c2410c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .deck-sub { color: #d6cabb; }
+  html[data-theme="light"] .deck-sub { color: #5f5148; }
+
+  /* Christmas scene: tree + gifts + candy cane + Santa & reindeer + snowman + little pine + moon */
   .xmas-scene {
     position: relative;
-    width: 196px;
-    height: 108px;
+    width: 226px;
+    height: 132px;
     flex-shrink: 0;
     pointer-events: none;
   }
   .xmas-scene::before {
     content: "";
     position: absolute;
-    inset: -24px -20px -10px -20px;
+    inset: -34px -30px -14px -30px;
     z-index: 0;
     background:
-      radial-gradient(ellipse 52% 48% at 50% 62%, rgba(62, 230, 164, 0.16), transparent 72%),
-      radial-gradient(circle at 50% 24%, rgba(255, 200, 61, 0.22), transparent 42%);
+      radial-gradient(ellipse 50% 46% at 50% 62%, rgba(62, 230, 164, 0.18), transparent 72%),
+      radial-gradient(circle at 50% 26%, rgba(255, 200, 61, 0.26), transparent 44%),
+      radial-gradient(circle at 12% 36%, rgba(255, 88, 106, 0.16), transparent 46%),
+      radial-gradient(circle at 90% 16%, rgba(255, 244, 201, 0.16), transparent 40%);
     filter: blur(3px);
     animation: xmasHalo 5.5s var(--ease-in-out) infinite;
     pointer-events: none;
   }
   html[data-theme="light"] .xmas-scene::before {
     background:
-      radial-gradient(ellipse 52% 48% at 50% 62%, rgba(18, 166, 110, 0.14), transparent 72%),
-      radial-gradient(circle at 50% 24%, rgba(227, 154, 6, 0.18), transparent 42%);
+      radial-gradient(ellipse 50% 46% at 50% 62%, rgba(18, 166, 110, 0.16), transparent 72%),
+      radial-gradient(circle at 50% 26%, rgba(227, 154, 6, 0.20), transparent 44%),
+      radial-gradient(circle at 12% 36%, rgba(230, 57, 80, 0.10), transparent 46%);
   }
   @keyframes xmasHalo {
     0%, 100% { opacity: 0.82; transform: scale(1); }
@@ -3380,15 +3548,15 @@
   .xmas-tree {
     position: absolute;
     left: 50%;
-    bottom: -8px;
+    bottom: -10px;
     z-index: 1;
-    width: 184px;
-    height: 138px;
+    width: 226px;
+    height: 145px;
     transform: translateX(-50%);
     overflow: visible;
-    filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.35));
+    filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.38));
   }
-  html[data-theme="light"] .xmas-tree { filter: drop-shadow(0 10px 14px rgba(24, 48, 92, 0.20)); }
+  html[data-theme="light"] .xmas-tree { filter: drop-shadow(0 10px 14px rgba(24, 48, 92, 0.22)); }
   .xmas-scene .xb1 { animation: xmasTwinkle 2.6s var(--ease-in-out) infinite; }
   .xmas-scene .xb2 { animation: xmasTwinkle 2.6s var(--ease-in-out) -0.9s infinite; }
   .xmas-scene .xb3 { animation: xmasTwinkle 2.6s var(--ease-in-out) -1.7s infinite; }
@@ -3402,6 +3570,30 @@
     50% { transform: scale(1.08) rotate(4deg); opacity: 0.9; }
   }
   .xmas-scene .x-glint { animation: xmasTwinkle 3.4s var(--ease-in-out) infinite; }
+  .xmas-scene .x-sleigh { animation: xmasBob 4.4s var(--ease-in-out) infinite; }
+  .xmas-scene .x-snow { animation: xmasDrift 5.2s var(--ease-in-out) infinite alternate; }
+  .xmas-scene .x-snowman {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: xmasWobble 6s var(--ease-in-out) infinite;
+  }
+  .xmas-scene .x-pine {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: xmasWobble 7s var(--ease-in-out) -2.4s infinite;
+  }
+  @keyframes xmasBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3.4px); }
+  }
+  @keyframes xmasDrift {
+    from { transform: translateY(-1px); opacity: 0.62; }
+    to { transform: translateY(2.6px); opacity: 0.95; }
+  }
+  @keyframes xmasWobble {
+    0%, 100% { transform: rotate(-1.2deg); }
+    50% { transform: rotate(1.2deg); }
+  }
 
   /* ---------- "Merry Christmas" chip beside the deck kicker ---------- */
   .xmas-chip {
@@ -3409,44 +3601,253 @@
     align-items: center;
     gap: 5px;
     margin-left: 2px;
-    padding: 3px 9px 2px 7px;
+    padding: 4px 10px 3px 8px;
     font-family: var(--display);
-    font-size: 9.5px;
+    font-size: 10px;
     font-weight: 700;
-    letter-spacing: 1.1px;
+    letter-spacing: 1.2px;
     line-height: 1.25;
     text-transform: uppercase;
     white-space: nowrap;
-    color: #ffe3a8;
+    color: #fff0c9;
     border-radius: 999px;
-    border: 1px solid rgba(255, 196, 84, 0.45);
-    background: linear-gradient(180deg, rgba(255, 88, 106, 0.22), rgba(46, 184, 114, 0.16));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 14px rgba(255, 196, 84, 0.10);
+    border: 1px solid rgba(255, 196, 84, 0.62);
+    background: linear-gradient(180deg, rgba(255, 88, 106, 0.36), rgba(62, 230, 164, 0.18));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 18px rgba(255, 88, 106, 0.26);
+    animation: xmasChipGlow 3.4s var(--ease-in-out) infinite;
+  }
+  @keyframes xmasChipGlow {
+    0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 14px rgba(255, 88, 106, 0.22); }
+    50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 22px rgba(255, 196, 84, 0.42); }
   }
   .xmas-chip svg {
-    width: 12px;
-    height: 12px;
+    width: 13px;
+    height: 13px;
     flex-shrink: 0;
     color: #58e3a2;
-    filter: drop-shadow(0 0 4px rgba(62, 230, 164, 0.45));
+    filter: drop-shadow(0 0 5px rgba(62, 230, 164, 0.55));
   }
   html[data-theme="light"] .xmas-chip {
-    color: #8a2f12;
-    border-color: rgba(199, 82, 24, 0.35);
-    background: linear-gradient(180deg, rgba(255, 196, 84, 0.34), rgba(62, 230, 164, 0.16));
+    color: #7a1e12;
+    border-color: rgba(199, 82, 24, 0.45);
+    background: linear-gradient(180deg, rgba(255, 196, 84, 0.42), rgba(62, 230, 164, 0.20));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 8px rgba(230, 57, 80, 0.12);
+    animation: none;
   }
   html[data-theme="light"] .xmas-chip svg { color: #0f8a5b; filter: none; }
 
+  /* ---------- Wrapped-gift cards: snow caps, candy ribbons, warm borders ---------- */
+  .layout > .card,
+  .layout .duo > .card {
+    border-color: rgba(255, 196, 84, 0.2);
+    background:
+      linear-gradient(135deg, rgba(255, 88, 106, 0.06), transparent 36%),
+      linear-gradient(315deg, rgba(62, 230, 164, 0.06), transparent 40%),
+      linear-gradient(180deg, var(--card-hi), var(--card-lo));
+    box-shadow: var(--shadow-card), var(--sheen), 0 0 22px rgba(255, 88, 106, 0.05);
+  }
+  html[data-theme="light"] .layout > .card,
+  html[data-theme="light"] .layout .duo > .card {
+    border-color: rgba(180, 83, 9, 0.22);
+    background:
+      linear-gradient(135deg, rgba(255, 120, 130, 0.08), transparent 36%),
+      linear-gradient(315deg, rgba(16, 166, 110, 0.09), transparent 40%),
+      linear-gradient(180deg, var(--card-hi), var(--card-lo));
+    box-shadow: var(--shadow-card), var(--sheen), 0 0 18px rgba(230, 57, 80, 0.06);
+  }
+  .layout > .card::before,
+  .layout .duo > .card::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: 20px;
+    width: 112px;
+    height: 15px;
+    z-index: 2;
+    pointer-events: none;
+    background: var(--xmas-snowcap) center / 100% 100% no-repeat;
+    opacity: 0.95;
+  }
+  .layout > .card::after,
+  .layout .duo > .card::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 22px;
+    width: 58px;
+    height: 4px;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: 0 0 4px 4px;
+    background: repeating-linear-gradient(115deg, #e63950 0 5px, #fff6f2 5px 10px);
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.28);
+  }
+  html[data-theme="light"] .layout > .card::after,
+  html[data-theme="light"] .layout .duo > .card::after { box-shadow: 0 1px 4px rgba(24, 48, 92, 0.2); }
+
+  /* ---------- Hero status card becomes the gift under the tree ---------- */
+  .health {
+    box-shadow: var(--shadow-card), 0 0 44px var(--tone-soft), 0 0 26px rgba(255, 88, 106, 0.08), var(--sheen);
+  }
+  .health::before {
+    background:
+      radial-gradient(420px 260px at 6% 0%, rgba(255, 88, 106, 0.11), transparent 70%),
+      radial-gradient(420px 280px at 100% 100%, rgba(62, 230, 164, 0.10), transparent 70%),
+      radial-gradient(560px 320px at 4% 0%, var(--tone-soft), transparent 68%),
+      radial-gradient(440px 300px at 102% 108%, var(--tone-soft), transparent 70%);
+  }
+  .health::after {
+    border-color: rgba(255, 196, 84, 0.32);
+    box-shadow: 0 0 0 34px rgba(255, 196, 84, 0.06), 0 0 0 78px rgba(255, 88, 106, 0.04);
+  }
+  .health-main { z-index: 2; }
+  .xmas-bow {
+    position: absolute;
+    top: 0;
+    right: 18px;
+    width: 92px;
+    height: 64px;
+    z-index: 1;
+    pointer-events: none;
+    filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.34));
+  }
+  html[data-theme="light"] .xmas-bow { filter: drop-shadow(0 4px 6px rgba(24, 48, 92, 0.18)); }
+  .xmas-bow svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* ---------- Token usage: candy band, snow cap, red-and-gold total ---------- */
+  .layout > .tk {
+    border-color: rgba(255, 196, 84, 0.24);
+    background:
+      linear-gradient(120deg, rgba(255, 88, 106, 0.08), transparent 40%),
+      linear-gradient(300deg, rgba(62, 230, 164, 0.08), transparent 44%),
+      linear-gradient(135deg, var(--card-hi), var(--card-lo));
+    box-shadow: var(--shadow-card), var(--sheen), 0 0 22px rgba(255, 196, 84, 0.06);
+  }
+  html[data-theme="light"] .layout > .tk {
+    border-color: rgba(180, 83, 9, 0.22);
+    background:
+      linear-gradient(120deg, rgba(255, 120, 130, 0.09), transparent 40%),
+      linear-gradient(300deg, rgba(16, 166, 110, 0.09), transparent 44%),
+      linear-gradient(135deg, var(--card-hi), var(--card-lo));
+    box-shadow: var(--shadow-card), var(--sheen), 0 0 18px rgba(230, 57, 80, 0.06);
+  }
+  .layout > .tk::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 18px;
+    width: 112px;
+    height: 15px;
+    z-index: 2;
+    pointer-events: none;
+    background: var(--xmas-snowcap) center / 100% 100% no-repeat;
+    opacity: 0.95;
+  }
+  .layout > .tk::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 20px;
+    width: 58px;
+    height: 4px;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: 0 0 4px 4px;
+    background: repeating-linear-gradient(115deg, #e63950 0 5px, #fff6f2 5px 10px);
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.28);
+  }
+  html[data-theme="light"] .layout > .tk::after { box-shadow: 0 1px 4px rgba(24, 48, 92, 0.2); }
+  .layout > .tk .tk-band {
+    background: linear-gradient(180deg, #ff586a, #ffd15c 52%, #3ee6a4);
+    box-shadow: 0 0 14px rgba(255, 196, 84, 0.34);
+    opacity: 1;
+  }
+  .layout > .tk .tk-kicker { color: #ffd66b; }
+  html[data-theme="light"] .layout > .tk .tk-kicker { color: #a2410c; }
+  .layout > .tk .tk-kicker::before {
+    background: linear-gradient(180deg, #ffd15c, #ff586a);
+    box-shadow: 0 0 8px rgba(255, 88, 106, 0.45);
+  }
+  .layout > .tk .tk-fact { border-color: rgba(255, 196, 84, 0.14); }
+  .layout > .tk .tk-fact.total {
+    border-color: rgba(255, 196, 84, 0.46);
+    background: linear-gradient(180deg, rgba(255, 88, 106, 0.17), rgba(255, 196, 84, 0.05) 70%, transparent), var(--inset-2);
+  }
+  .layout > .tk .tk-fact.total dd { color: #ffd66b; }
+  html[data-theme="light"] .layout > .tk .tk-fact { border-color: rgba(180, 83, 9, 0.16); }
+  html[data-theme="light"] .layout > .tk .tk-fact.total {
+    border-color: rgba(199, 82, 24, 0.44);
+    background: linear-gradient(180deg, rgba(255, 120, 130, 0.15), rgba(255, 196, 84, 0.10) 70%, transparent), #ffffff;
+  }
+  html[data-theme="light"] .layout > .tk .tk-fact.total dd { color: #a8320f; }
+
+  /* ---------- Main action cards: snow caps + festive glows ---------- */
+  .actions .action {
+    background:
+      var(--xmas-snowcap) right 14px top -1px / 92px 13px no-repeat,
+      linear-gradient(140deg, var(--card-hi), var(--card-lo));
+  }
+  html[data-theme="light"] .actions .action {
+    background:
+      var(--xmas-snowcap) right 14px top -1px / 92px 13px no-repeat,
+      linear-gradient(140deg, var(--card-hi), var(--card-lo));
+  }
+  .actions .action::after { background: radial-gradient(circle, rgba(255, 88, 106, 0.22), transparent 68%); }
+  .actions .action:nth-child(2)::after { background: radial-gradient(circle, rgba(62, 230, 164, 0.20), transparent 68%); }
+  .actions .action:nth-child(3)::after { background: radial-gradient(circle, rgba(255, 200, 61, 0.22), transparent 68%); }
+  .actions .action:nth-child(4)::after { background: radial-gradient(circle, rgba(95, 220, 255, 0.18), transparent 68%); }
+  html[data-theme="light"] .actions .action::after { opacity: 0.55; }
+  .actions .action:hover:not(:disabled) { border-color: rgba(255, 196, 84, 0.46); }
+  .actions .action:hover:not(:disabled)::before { color: #ffd15c; }
+  html[data-theme="light"] .actions .action:hover:not(:disabled)::before { color: #b45309; }
+  .actions .action.primary {
+    border-color: rgba(255, 196, 84, 0.48);
+    background:
+      var(--xmas-snowcap) right 16px top -1px / 100px 14px no-repeat,
+      linear-gradient(135deg, rgba(255, 88, 106, 0.25) 0%, rgba(255, 196, 84, 0.14) 50%, var(--card-lo) 100%);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.30), 0 0 36px rgba(255, 88, 106, 0.15), var(--sheen);
+  }
+  .actions .action.primary::before { color: #ffd15c; }
+  .actions .action.primary::after { background: radial-gradient(circle, rgba(255, 88, 106, 0.32), transparent 68%); opacity: 1; }
+  html[data-theme="light"] .actions .action.primary {
+    background:
+      var(--xmas-snowcap) right 16px top -1px / 100px 14px no-repeat,
+      linear-gradient(135deg, rgba(255, 120, 130, 0.20) 0%, rgba(255, 196, 84, 0.16) 50%, #ffffff 100%);
+    box-shadow: 0 14px 32px rgba(24, 48, 92, 0.10), 0 0 26px rgba(230, 57, 80, 0.09), var(--sheen);
+  }
+  html[data-theme="light"] .actions .action.primary::before { color: #b45309; }
+  html[data-theme="light"] .actions .action.primary::after {
+    background: radial-gradient(circle, rgba(255, 120, 130, 0.22), transparent 68%);
+    opacity: 1;
+  }
+
+  /* ---------- Section labels: golden ornament dash + little star ---------- */
+  .label::before {
+    background: linear-gradient(180deg, #ffd15c, #ff586a);
+    box-shadow: 0 0 10px rgba(255, 88, 106, 0.45);
+  }
+  .label::after {
+    content: "✦";
+    font-size: 8px;
+    line-height: 1;
+    color: #ffd15c;
+    margin-left: 1px;
+    text-shadow: 0 0 8px rgba(255, 209, 92, 0.6);
+    pointer-events: none;
+  }
+  html[data-theme="light"] .label::after { color: #c2410c; text-shadow: none; }
+
   /* ---------- Festive release banner + changelog ---------- */
   .release-banner.xmas-release {
-    border-color: rgba(255, 196, 84, 0.42);
+    border-color: rgba(255, 196, 84, 0.5);
     background:
-      linear-gradient(100deg, rgba(255, 91, 106, 0.15), transparent 44%),
-      linear-gradient(260deg, rgba(62, 230, 164, 0.13), transparent 46%),
+      repeating-linear-gradient(115deg, #e63950 0 8px, #fff6f2 8px 16px) top / 100% 4px no-repeat,
+      linear-gradient(100deg, rgba(255, 91, 106, 0.17), transparent 44%),
+      linear-gradient(260deg, rgba(62, 230, 164, 0.14), transparent 46%),
       var(--inset-2);
   }
   .release-banner.xmas-release::after {
-    background: radial-gradient(circle, rgba(255, 196, 84, 0.20), transparent 68%);
+    background: radial-gradient(circle, rgba(255, 196, 84, 0.24), transparent 68%);
   }
   .release-banner.xmas-release .release-badge {
     color: #3a0b12;
@@ -3456,17 +3857,28 @@
   html[data-theme="light"] .release-banner.xmas-release .release-badge { color: #3a0b12; }
   .changelog-head {
     background:
-      linear-gradient(110deg, rgba(255, 89, 105, 0.13), transparent 52%),
-      linear-gradient(180deg, rgba(62, 230, 164, 0.10), transparent 78%);
+      linear-gradient(110deg, rgba(255, 89, 105, 0.14), transparent 52%),
+      linear-gradient(180deg, rgba(62, 230, 164, 0.11), transparent 78%);
   }
-  .changelog-kicker { color: var(--amber-text); }
+  .changelog-kicker { color: #ffd66b; }
+  html[data-theme="light"] .changelog-kicker { color: #a2410c; }
   .changelog-section h4::before { background: linear-gradient(90deg, #ff5b6a, #ffd15c, #3ee6a4); }
   .changelog-section li::before {
     background: linear-gradient(180deg, #ffd15c, #ff5b6a);
     box-shadow: 0 0 8px rgba(255, 91, 106, 0.35);
   }
 
-  /* ---------- Holly + candy stripe in the footer ---------- */
+  /* ---------- Footer: warm glass, snow drift, holly + greeting ---------- */
+  .inspector {
+    background:
+      linear-gradient(90deg, rgba(255, 88, 106, 0.08), transparent 30%, transparent 70%, rgba(62, 230, 164, 0.08)),
+      linear-gradient(180deg, rgba(13, 16, 16, 0.91), rgba(5, 10, 8, 0.96));
+  }
+  html[data-theme="light"] .inspector {
+    background:
+      linear-gradient(90deg, rgba(255, 120, 130, 0.09), transparent 30%, transparent 70%, rgba(46, 190, 120, 0.09)),
+      linear-gradient(180deg, rgba(255, 251, 246, 0.95), rgba(244, 246, 240, 0.95));
+  }
   .inspector::before {
     content: "";
     position: absolute;
@@ -3474,25 +3886,73 @@
     right: 0;
     top: -1px;
     height: 1px;
-    background: linear-gradient(90deg, transparent 2%, rgba(255, 91, 106, 0.55) 22%, rgba(255, 209, 92, 0.6) 50%, rgba(62, 230, 164, 0.55) 78%, transparent 98%);
+    z-index: 1;
+    background: linear-gradient(90deg, transparent 2%, rgba(255, 91, 106, 0.6) 22%, rgba(255, 209, 92, 0.65) 50%, rgba(62, 230, 164, 0.6) 78%, transparent 98%);
     pointer-events: none;
   }
-  .insp-credit { display: inline-flex; align-items: center; gap: 7px; }
+  .inspector::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -10px;
+    height: 10px;
+    pointer-events: none;
+    background: var(--xmas-drift) left top / 120px 10px repeat-x;
+    opacity: 0.95;
+  }
+  .insp-title::before { background: linear-gradient(135deg, #ff586a, #ffd15c); box-shadow: 0 0 8px rgba(255, 88, 106, 0.5); }
+  .insp-credit { display: inline-flex; align-items: center; gap: 7px; color: #dccdb3; }
+  html[data-theme="light"] .insp-credit { color: #6f6252; }
   .insp-holly { display: inline-flex; width: 20px; height: 13px; flex-shrink: 0; }
   .insp-holly svg { width: 100%; height: 100%; display: block; }
+  .xmas-foot-greet {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px 2px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 196, 84, 0.4);
+    background: linear-gradient(180deg, rgba(255, 88, 106, 0.2), rgba(62, 230, 164, 0.12));
+    color: #ffe2a6;
+    font-family: var(--display);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .xmas-foot-greet svg { width: 10px; height: 11px; flex-shrink: 0; color: #6ae8a6; }
+  html[data-theme="light"] .xmas-foot-greet {
+    color: #8a2f12;
+    border-color: rgba(199, 82, 24, 0.34);
+    background: linear-gradient(180deg, rgba(255, 196, 84, 0.32), rgba(62, 230, 164, 0.16));
+  }
+  html[data-theme="light"] .xmas-foot-greet svg { color: #0f8a5b; }
 
   @media (max-width: 1100px) {
-    .xmas-scene { width: 166px; height: 100px; }
-    .xmas-tree { width: 160px; height: 120px; bottom: -6px; }
-    .xmas-chip { letter-spacing: 0.8px; padding: 3px 7px 2px 6px; }
+    .xmas-scene { width: 198px; height: 118px; }
+    .xmas-tree { width: 198px; height: 127px; bottom: -8px; }
+    .xmas-chip { letter-spacing: 0.8px; padding: 3px 8px 2px 7px; }
   }
   @media (max-width: 980px) {
-    .xmas-scene { width: 148px; height: 96px; }
-    .xmas-tree { width: 144px; height: 108px; bottom: -6px; }
-    .xmas-lights i { width: 5.5px; height: 8px; }
+    .xmas-scene { width: 172px; height: 104px; }
+    .xmas-tree { width: 172px; height: 110px; bottom: -6px; }
+    .xmas-bow { width: 78px; height: 54px; right: 12px; }
+    .xmas-lights svg { flex-basis: 132px; width: 132px; }
+  }
+  @media (max-width: 960px) {
+    .deck-head { gap: 14px; }
+    .xmas-scene { width: 158px; height: 98px; }
+    .xmas-tree { width: 158px; height: 101px; bottom: -5px; }
   }
   @media (max-width: 900px) {
     .xmas-scene { display: none; }
+  }
+  @media (max-width: 860px) {
+    .xmas-rail-hang { display: none; }
+    .xmas-bow { display: none; }
   }
 
   /* opening cascade */
@@ -3520,7 +3980,7 @@
      ========================================================================== */
   @media (max-width: 1100px) {
     .main { padding: 0 26px 42px; }
-    .deck-head { padding-top: 22px; padding-bottom: 18px; }
+    .deck-head { padding-top: 42px; padding-bottom: 14px; }
     .deck-radar { width: 82px; height: 82px; }
   }
   @media (max-width: 1060px) {
@@ -3537,6 +3997,7 @@
   @media (max-width: 980px) {
     body { grid-template-columns: 78px minmax(0, 1fr); }
     .main { padding: 0 22px 40px; }
+    .deck-head { padding-top: 38px; padding-bottom: 12px; }
     #btnPalette .pal-kbd { display: none; }
     .ins-local { display: none; }
     .rail-nav { padding: 0 6px; }
@@ -3553,6 +4014,7 @@
   }
   @media (max-width: 900px) {
     .deck-radar { display: none; }
+    .deck-head { padding-top: 44px; padding-bottom: 16px; }
     .actions { grid-template-columns: minmax(0, 1fr); }
     .action { min-height: 78px; }
     .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3610,8 +4072,10 @@
       scroll-behavior: auto !important;
     }
     .deck-radar::before, .rail-led, .tb.on .tb-live, .health-progress.indeterminate .hp-fill, .stripes-band, .nb.stripes::before,
-    .xmas-snow::before, .xmas-snow::after, .xmas-lights i, .xmas-scene::before, .xmas-scene .xb1, .xmas-scene .xb2,
-    .xmas-scene .xb3, .xmas-scene .x-star, .xmas-scene .x-glint { animation: none !important; }
+    .xmas-snow::before, .xmas-snow::after, .xmas-aurora, .xmas-lights .g-b, .xmas-scene::before, .xmas-scene .xb1,
+    .xmas-scene .xb2, .xmas-scene .xb3, .xmas-scene .x-star, .xmas-scene .x-glint, .xmas-scene .x-sleigh,
+    .xmas-scene .x-snow, .xmas-scene .x-snowman, .xmas-scene .x-pine, .rail-wreath, .xmas-rail-hang i,
+    .xmas-chip { animation: none !important; }
   }
 
 </style>
@@ -3630,7 +4094,8 @@
 </script>
 </head>
 <body data-view="simple">
-  <!-- Christmas decoration layers (v4.1): snow behind the deck and a sparse front layer. Visual only. -->
+  <!-- Christmas decoration layers (v4.1): festive aurora + snowy village, snow behind the deck and a sparse front layer. Visual only. -->
+  <div class="xmas-ambient" aria-hidden="true"><div class="xmas-aurora"></div><div class="xmas-village"></div></div>
   <div class="xmas-snow" aria-hidden="true"></div>
   <div class="xmas-snow front" aria-hidden="true"></div>
   <canvas id="tbFx" class="tb-fx" aria-hidden="true"></canvas>
@@ -3691,14 +4156,19 @@
   <!-- Left navigation rail: jumps to each deck section and follows your scroll position -->
   <nav class="rail" aria-label="HrazCode deck sections">
     <div class="rail-head" aria-hidden="true">
-      <!-- Holly sprig (v4.1 Christmas decoration) -->
-      <svg class="rail-holly" viewBox="0 0 40 26">
-        <path d="M20 18 C14 8 6 7 2 10 C6 16 12 20 20 18 Z" fill="#2aa86b" stroke="#62dda0" stroke-width="1"/>
-        <path d="M20 18 C26 8 34 7 38 10 C34 16 28 20 20 18 Z" fill="#1c8f59" stroke="#4fd190" stroke-width="1"/>
-        <path d="M20 18 C18 11 19 5 22 2 C25 7 24 13 20 18 Z" fill="#36bd7b" stroke="#8bf2bd" stroke-width="1"/>
-        <path d="M6 11 C10 12 14 14 18 17 M34 11 C30 12 26 14 22 17 M21 6 C21 10 21 13 20 17" fill="none" stroke="#0c5d3c" stroke-width="0.7" stroke-linecap="round" opacity="0.55"/>
-        <circle cx="16" cy="19" r="2.6" fill="#ff4d5e"/><circle cx="20" cy="21.5" r="2.6" fill="#e63950"/><circle cx="24" cy="19" r="2.6" fill="#ff5f70"/>
-        <circle cx="15.2" cy="18.2" r="0.8" fill="#fff" opacity="0.6"/><circle cx="23.2" cy="18.2" r="0.7" fill="#fff" opacity="0.5"/>
+      <!-- Pine wreath with berries and a red bow (v4.1 Christmas decoration) -->
+      <svg class="rail-wreath" viewBox="0 0 48 48">
+        <circle cx="24" cy="23" r="15" fill="none" stroke="#0b4f34" stroke-width="7.5" stroke-dasharray="5.5 2.4" stroke-linecap="round"/>
+        <circle cx="24" cy="23" r="15" fill="none" stroke="#1f9c64" stroke-width="5.5" stroke-dasharray="3.6 4.2" stroke-dashoffset="1.6" stroke-linecap="round"/>
+        <circle cx="24" cy="23" r="15" fill="none" stroke="#6ae8a6" stroke-width="2" stroke-dasharray="1 4.6" stroke-dashoffset="0.6" stroke-linecap="round" opacity="0.85"/>
+        <circle cx="24" cy="14.2" r="1.8" fill="#ff4d5e"/><circle cx="33.6" cy="19.2" r="1.7" fill="#ff5f70"/><circle cx="33.2" cy="30" r="1.8" fill="#e63950"/><circle cx="14.6" cy="29.8" r="1.7" fill="#ff4d5e"/><circle cx="14.9" cy="18.8" r="1.7" fill="#ff5f70"/>
+        <circle cx="23.3" cy="13.5" r="0.55" fill="#fff" opacity="0.7"/><circle cx="32.9" cy="18.5" r="0.55" fill="#fff" opacity="0.7"/>
+        <path d="M24 36 C19 31 12 32 13 37 C13.8 40.4 20 39.6 24 37 Z" fill="#e63950" stroke="#ffb3b8" stroke-width="0.6"/>
+        <path d="M24 36 C29 31 36 32 35 37 C34.2 40.4 28 39.6 24 37 Z" fill="#d9263d" stroke="#ffb3b8" stroke-width="0.6"/>
+        <path d="M23 38 C21 41 18.5 44 16.5 46 L20.5 44.8 L21 47 C22.4 43.5 23.8 40.5 25 38.4 Z" fill="#c21e35"/>
+        <path d="M25 38 C27 41 29.5 44 31.5 46 L27.5 44.8 L27 47 C25.6 43.5 24.2 40.5 23 38.4 Z" fill="#e63950"/>
+        <circle cx="24" cy="37" r="2.4" fill="#ffd15c"/>
+        <path d="M9 5 L9.9 7.2 L12.3 7.4 L10.5 8.8 L11.1 11.1 L9 9.9 L6.9 11.1 L7.5 8.8 L5.7 7.4 L8.1 7.2 Z" fill="#ffd15c" opacity="0.9"/>
       </svg>
       <span class="rail-code">v4.1</span>
     </div>
@@ -3715,6 +4185,8 @@
       <span class="rail-led"></span>
       <span class="rail-tag">HrazCode</span>
     </div>
+    <!-- Dangling Christmas baubles on the rail edge (v4.1 decoration) -->
+    <div class="xmas-rail-hang" aria-hidden="true"><i class="h1"></i><i class="h2"></i><i class="h3"></i></div>
   </nav>
 
   <!-- Invisible resize edges for the frameless window -->
@@ -3751,9 +4223,9 @@
           <span class="only-advanced" data-i18n="deck.subAdvanced">Connection type, logs, repair tools and every HrazCode setting, laid out like a proper command deck.</span>
         </p>
       </div>
-      <!-- Christmas tree scene (v4.1): decoration only, replaces the old radar. -->
+      <!-- Christmas scene (v4.1): tree, gifts, candy cane, Santa and reindeer, snowman and a little pine. Decoration only. -->
       <div class="xmas-scene" aria-hidden="true">
-        <svg class="xmas-tree" viewBox="0 0 200 150" focusable="false">
+        <svg class="xmas-tree" viewBox="0 0 250 160" focusable="false">
           <defs>
             <linearGradient id="xgTrunk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a3b"/><stop offset="1" stop-color="#482817"/></linearGradient>
             <linearGradient id="xgTier1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#42d38c"/><stop offset="0.55" stop-color="#1f9c64"/><stop offset="1" stop-color="#0c6a45"/></linearGradient>
@@ -3767,143 +4239,231 @@
             <linearGradient id="xgGiftRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6d7b"/><stop offset="1" stop-color="#cf2d43"/></linearGradient>
             <linearGradient id="xgGiftBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb6ef"/><stop offset="1" stop-color="#1a6fa8"/></linearGradient>
             <linearGradient id="xgGiftGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe17a"/><stop offset="1" stop-color="#eda91d"/></linearGradient>
+            <radialGradient id="xmMoon"><stop offset="0" stop-color="#fff6cf" stop-opacity="0.55"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></radialGradient>
+            <linearGradient id="xmSnow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe2f6"/></linearGradient>
+            <linearGradient id="xmSleigh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7b87"/><stop offset="1" stop-color="#c91f36"/></linearGradient>
+            <linearGradient id="xmDeer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b07a52"/><stop offset="1" stop-color="#6e4326"/></linearGradient>
+            <g id="xDeer">
+              <ellipse cx="0" cy="0" rx="6.4" ry="3" fill="url(#xmDeer)"/>
+              <path d="M4.6 -1.4 L8.8 -5.2 L10.6 -4.2 L7.2 0.2 Z" fill="url(#xmDeer)"/>
+              <ellipse cx="10.4" cy="-5.2" rx="2.9" ry="1.8" transform="rotate(-18 10.4 -5.2)" fill="url(#xmDeer)"/>
+              <circle cx="12.9" cy="-5.9" r="0.8" fill="#ff586a"/>
+              <circle cx="10.6" cy="-5.7" r="0.45" fill="#1b1310"/>
+              <path d="M8.6 -6.2 L8 -8 L9.8 -6.8 Z" fill="#6e4326"/>
+              <path d="M9.6 -6.8 C9.4 -9 8.4 -10.2 7.4 -11 M8.9 -9.2 L10.6 -10.4 M8.2 -10.2 L6.8 -10.8" fill="none" stroke="#ffd66b" stroke-width="1" stroke-linecap="round"/>
+              <path d="M-4.6 1.8 L-7.8 5.2 L-9 6.6 M-2.4 2.2 L-5 6 L-5.8 7.4 M3.6 2 L5.8 5.6 L6.8 7 M5.2 1.4 L8.4 4.6 L9.6 5.8" fill="none" stroke="#7a4a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="-6.6" cy="-1.4" r="1.1" fill="#fff3e0"/>
+              <path d="M6.2 -1.8 L8.2 -3.2" fill="none" stroke="#ffd15c" stroke-width="1.3" stroke-linecap="round"/>
+            </g>
           </defs>
 
-          <!-- snow ground -->
-          <ellipse cx="100" cy="137.5" rx="86" ry="9.5" fill="#dbe9fb" opacity="0.14"/>
-          <ellipse cx="99" cy="137" rx="78" ry="8" fill="#eef6ff" opacity="0.92"/>
-          <ellipse cx="99" cy="135.4" rx="62" ry="5.6" fill="#ffffff" opacity="0.95"/>
-
-          <!-- snowflakes and sparkles around the tree -->
-          <g fill="#ffffff" opacity="0.75">
-            <circle cx="24" cy="42" r="1.3"/><circle cx="175" cy="32" r="1.5"/><circle cx="188" cy="80" r="1.1"/>
-            <circle cx="16" cy="88" r="1.2"/><circle cx="152" cy="52" r="1.1"/><circle cx="44" cy="24" r="1"/>
-          </g>
-          <g class="x-glint" fill="#fff3bf" opacity="0.85">
-            <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(39 41) scale(0.8)"/>
-            <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(165 65) scale(0.7)"/>
-            <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(27 74) scale(0.55)"/>
-            <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(172 91) scale(0.5)"/>
+          <!-- moon and drifting snowflakes -->
+          <circle cx="228" cy="24" r="23" fill="url(#xmMoon)"/>
+          <circle cx="228" cy="24" r="10.5" fill="#fff6cf"/>
+          <circle cx="224.6" cy="21" r="2" fill="#f1de9b" opacity="0.7"/>
+          <circle cx="231.4" cy="27.4" r="1.5" fill="#f1de9b" opacity="0.6"/>
+          <g class="x-snow" fill="#ffffff" opacity="0.8">
+            <circle cx="12" cy="54" r="1.3"/><circle cx="46" cy="14" r="1.1"/><circle cx="86" cy="8" r="1.2"/>
+            <circle cx="148" cy="10" r="1"/><circle cx="196" cy="42" r="1.2"/><circle cx="242" cy="64" r="1.1"/>
+            <circle cx="176" cy="70" r="1"/><circle cx="9" cy="86" r="1.2"/>
           </g>
 
-          <!-- trunk -->
-          <rect x="93" y="116" width="14" height="21" rx="3" fill="url(#xgTrunk)"/>
-          <path d="M97 122v11M102 124v9" fill="none" stroke="#3b1f11" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
-
-          <!-- bottom tier -->
-          <path d="M100 66 C93 78 80 88 63 95 C58 97 53 100 49 103 C54 105 58 107 62 109 C53 112 43 116 34 122 C58 126 80 128 100 128 C120 128 142 126 166 122 C157 116 147 112 138 109 C142 107 146 105 151 103 C147 100 142 97 137 95 C120 88 107 78 100 66 Z" fill="url(#xgTier3)" stroke="#063a2a" stroke-width="1" stroke-linejoin="round"/>
-          <path d="M95 77 C86 87 72 94 56 100" fill="none" stroke="#eef8ff" stroke-width="2.6" stroke-linecap="round" opacity="0.78"/>
-          <path d="M52 106 C47 108 43 111 39 114" fill="none" stroke="#eef8ff" stroke-width="2" stroke-linecap="round" opacity="0.62"/>
-          <path d="M143 106 C149 108 154 111 159 114" fill="none" stroke="#d6ebff" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
-
-          <!-- middle tier -->
-          <path d="M100 45 C94 56 82 65 68 71 C62 74 57 77 53 80 C58 83 63 85 68 86 C58 89 49 93 42 98 C61 101 81 103 100 103 C119 103 139 101 158 98 C151 93 142 89 132 86 C137 85 142 83 147 80 C143 77 138 74 132 71 C118 65 106 56 100 45 Z" fill="url(#xgTier2)" stroke="#07412e" stroke-width="1" stroke-linejoin="round"/>
-          <path d="M95 55 C88 63 77 69 64 75" fill="none" stroke="#eef8ff" stroke-width="2.3" stroke-linecap="round" opacity="0.74"/>
-          <path d="M51 84 C48 86 45 88 43 90" fill="none" stroke="#eef8ff" stroke-width="1.8" stroke-linecap="round" opacity="0.58"/>
-
-          <!-- top tier -->
-          <path d="M100 26 C96 36 87 44 76 50 C71 52 67 55 63 58 C68 60 72 62 77 63 C69 66 61 69 54 74 C71 77 86 79 100 79 C114 79 129 77 146 74 C139 69 131 66 123 63 C128 62 132 60 137 58 C133 55 129 52 124 50 C113 44 104 36 100 26 Z" fill="url(#xgTier1)" stroke="#0a5138" stroke-width="1" stroke-linejoin="round"/>
-          <path d="M97 35 C93 42 86 47 77 52" fill="none" stroke="#f3fbff" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
-          <path d="M64 59 C61 60 59 62 57 64" fill="none" stroke="#f3fbff" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
-
-          <!-- baubles -->
-          <g>
-            <rect x="83.8" y="43.4" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
-            <circle cx="86" cy="51" r="4.3" fill="url(#xgOrnRed)"/>
-            <circle cx="84.6" cy="49.5" r="1.3" fill="#ffffff" opacity="0.62"/>
-            <rect x="108.9" y="45.6" width="4.2" height="3.2" rx="1.2" fill="#ffd15c"/>
-            <circle cx="111" cy="53" r="4" fill="url(#xgOrnGold)"/>
-            <circle cx="109.7" cy="51.6" r="1.2" fill="#ffffff" opacity="0.68"/>
-            <rect x="61.4" y="69.2" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
-            <circle cx="64" cy="77" r="4.6" fill="url(#xgOrnCyan)"/>
-            <circle cx="62.5" cy="75.4" r="1.4" fill="#ffffff" opacity="0.68"/>
-            <rect x="97.4" y="72.8" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
-            <circle cx="100" cy="81" r="5" fill="url(#xgOrnRed)"/>
-            <circle cx="98.4" cy="79.3" r="1.5" fill="#ffffff" opacity="0.62"/>
-            <rect x="129.8" y="69.6" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
-            <circle cx="132" cy="77" r="4.4" fill="url(#xgOrnGold)"/>
-            <circle cx="130.6" cy="75.5" r="1.3" fill="#ffffff" opacity="0.68"/>
-            <rect x="44.4" y="96.2" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
-            <circle cx="47" cy="104" r="5" fill="url(#xgOrnRed)"/>
-            <circle cx="45.4" cy="102.3" r="1.5" fill="#ffffff" opacity="0.6"/>
-            <rect x="70.8" y="99.6" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
-            <circle cx="73" cy="107" r="4.5" fill="url(#xgOrnGold)"/>
-            <circle cx="71.6" cy="105.5" r="1.3" fill="#ffffff" opacity="0.66"/>
-            <rect x="97.4" y="99.4" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
-            <circle cx="100" cy="107" r="4.7" fill="url(#xgOrnCyan)"/>
-            <circle cx="98.5" cy="105.4" r="1.4" fill="#ffffff" opacity="0.68"/>
-            <rect x="125.8" y="99.0" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
-            <circle cx="128" cy="106" r="4.6" fill="url(#xgOrnRed)"/>
-            <circle cx="126.5" cy="104.4" r="1.3" fill="#ffffff" opacity="0.6"/>
+          <!-- Santa on his sleigh with two reindeer -->
+          <g class="x-sleigh">
+            <path d="M28 32 C36 29 44 28.6 52 28.4 M46 27.6 C48.4 26 50 25.6 52.4 25.4" fill="none" stroke="#ffd66b" stroke-width="0.8" stroke-dasharray="2 1.6" opacity="0.85"/>
+            <use href="#xDeer" transform="translate(62 27.5) scale(0.82)"/>
+            <use href="#xDeer" transform="translate(43.5 29.5) scale(0.72)"/>
+            <path d="M5 28 C12 25 22 26 29 29.5 L30 34.5 C23 38.5 12 39 6 35 Z" fill="url(#xmSleigh)" stroke="#ffd66b" stroke-width="0.9" stroke-linejoin="round"/>
+            <path d="M28.5 29 C31.5 29 32.6 31 31.2 32.6 C30.2 33.8 28 34.4 25.5 34.2" fill="none" stroke="#ffd66b" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M3.5 38.2 C10 41.4 24 41 34.5 37.4" fill="none" stroke="#ffd66b" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M10 34.5 L11 38.4 M22 35.5 L23 39.6" fill="none" stroke="#ffd66b" stroke-width="1.2" stroke-linecap="round"/>
+            <circle cx="10.5" cy="26.5" r="4" fill="#ffd15c"/>
+            <path d="M8.4 23.2 L12.6 23.2 M10.5 22.4 L10.5 23.4" fill="none" stroke="#c98a18" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M13.5 29.5 C13.5 25.5 16 23.6 19 23.6 C22 23.6 24.5 25.5 24.5 29.5 Z" fill="#e63950"/>
+            <circle cx="21.2" cy="20.6" r="2.7" fill="#ffd9b8"/>
+            <path d="M19 22 C20 24.4 23.4 24.6 24.4 22.2 C23.4 23.2 20.6 23.4 19 22 Z" fill="#ffffff"/>
+            <path d="M18.3 19.6 C19.2 15.6 22.6 15 25.8 16.2 C24.6 17.4 24.6 18.6 26.4 19.4 C23.6 19.9 20.8 20 18.3 19.6 Z" fill="#e63950"/>
+            <path d="M18 19.7 C21 19.2 24 18.8 26.2 18.4" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="26.6" cy="16.3" r="1.2" fill="#ffffff"/>
+            <circle cx="22.4" cy="20.4" r="0.45" fill="#2a1a12"/>
           </g>
 
-          <!-- golden garlands + twinkling lights -->
-          <g fill="none" stroke="#ffd66b" stroke-width="1.8" stroke-linecap="round" opacity="0.9">
-            <path d="M79 57 C88 67 112 67 121 57"/>
-            <path d="M65 86 C82 101 118 101 135 86"/>
-            <path d="M53 109 C76 124 124 124 147 109"/>
-          </g>
-          <g>
-            <g class="xb1"><circle cx="84" cy="61.2" r="4.4" fill="#ffd15c" opacity="0.22"/><circle cx="84" cy="61.2" r="1.9" fill="#fff3bf"/></g>
-            <g class="xb2"><circle cx="94" cy="64" r="4.4" fill="#ff5b6a" opacity="0.24"/><circle cx="94" cy="64" r="1.9" fill="#ff929c"/></g>
-            <g class="xb3"><circle cx="105" cy="64" r="4.4" fill="#5fdcff" opacity="0.24"/><circle cx="105" cy="64" r="1.9" fill="#c9f5ff"/></g>
-            <g class="xb2"><circle cx="116" cy="61.4" r="4.4" fill="#3ee6a4" opacity="0.22"/><circle cx="116" cy="61.4" r="1.9" fill="#b9ffe2"/></g>
-            <g class="xb1"><circle cx="72" cy="90" r="4.5" fill="#3ee6a4" opacity="0.22"/><circle cx="72" cy="90" r="1.9" fill="#b9ffe2"/></g>
-            <g class="xb3"><circle cx="85" cy="94.6" r="4.5" fill="#ffd15c" opacity="0.24"/><circle cx="85" cy="94.6" r="1.9" fill="#fff3bf"/></g>
-            <g class="xb2"><circle cx="100" cy="97.2" r="4.5" fill="#ff5b6a" opacity="0.26"/><circle cx="100" cy="97.2" r="1.9" fill="#ff929c"/></g>
-            <g class="xb1"><circle cx="115" cy="94.6" r="4.5" fill="#5fdcff" opacity="0.24"/><circle cx="115" cy="94.6" r="1.9" fill="#c9f5ff"/></g>
-            <g class="xb3"><circle cx="128" cy="90" r="4.5" fill="#3ee6a4" opacity="0.22"/><circle cx="128" cy="90" r="1.9" fill="#b9ffe2"/></g>
-            <g class="xb2"><circle cx="60" cy="112" r="4.4" fill="#ffd15c" opacity="0.22"/><circle cx="60" cy="112" r="1.9" fill="#fff3bf"/></g>
-            <g class="xb1"><circle cx="74" cy="116.6" r="4.4" fill="#ff5b6a" opacity="0.24"/><circle cx="74" cy="116.6" r="1.9" fill="#ff929c"/></g>
-            <g class="xb3"><circle cx="87" cy="119.3" r="4.4" fill="#5fdcff" opacity="0.24"/><circle cx="87" cy="119.3" r="1.9" fill="#c9f5ff"/></g>
-            <g class="xb1"><circle cx="100" cy="120.2" r="4.4" fill="#ffd15c" opacity="0.22"/><circle cx="100" cy="120.2" r="1.9" fill="#fff3bf"/></g>
-            <g class="xb2"><circle cx="113" cy="119.3" r="4.4" fill="#3ee6a4" opacity="0.22"/><circle cx="113" cy="119.3" r="1.9" fill="#b9ffe2"/></g>
-            <g class="xb3"><circle cx="126" cy="116.6" r="4.4" fill="#ff5b6a" opacity="0.24"/><circle cx="126" cy="116.6" r="1.9" fill="#ff929c"/></g>
-            <g class="xb1"><circle cx="140" cy="112" r="4.4" fill="#5fdcff" opacity="0.24"/><circle cx="140" cy="112" r="1.9" fill="#c9f5ff"/></g>
+          <!-- little snow-dusted pine on the right -->
+          <g class="x-pine">
+            <rect x="234" y="140" width="4" height="10" rx="1.4" fill="#5b3420"/>
+            <path d="M236 112 L243 124 H239.6 L246.4 135 H242.4 L249 147 H223 L229.6 135 H225.6 L232.4 124 H229 Z" fill="#1c8f59" stroke="#0a5c3d" stroke-width="0.8" stroke-linejoin="round"/>
+            <path d="M236 114 C233.6 119 231 122 228.4 125 M236 114 C238.6 119 241 122 243.6 125 M236 126 C233 131 229.6 134.6 226.4 138" fill="none" stroke="#f3fbff" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+            <circle cx="233.4" cy="134" r="2.1" fill="#ff586a"/><circle cx="238.8" cy="139.4" r="2.1" fill="#ffd15c"/><circle cx="236" cy="127.4" r="1.8" fill="#5fdcff"/>
+            <circle cx="236" cy="114" r="2.4" fill="#ffd66b"/>
           </g>
 
-          <!-- star on top -->
-          <circle cx="100" cy="15" r="19" fill="url(#xgStarGlow)"/>
-          <g class="x-star">
-            <path d="M100 3 L102.94 10.95 L111.41 11.29 L104.76 16.55 L107.05 24.71 L100 20 L92.95 24.71 L95.24 16.55 L88.59 11.29 L97.06 10.95 Z" fill="url(#xgStar)" stroke="#fff3b0" stroke-width="0.8" stroke-linejoin="round"/>
-            <circle cx="97.2" cy="12.2" r="1.1" fill="#ffffff" opacity="0.8"/>
+          <!-- classic tree, gifts and candy cane (nudged right to make room for the snowman) -->
+          <g transform="translate(26 12)">
+            <!-- snow ground -->
+            <ellipse cx="100" cy="137.5" rx="86" ry="9.5" fill="#dbe9fb" opacity="0.14"/>
+            <ellipse cx="99" cy="137" rx="78" ry="8" fill="#eef6ff" opacity="0.92"/>
+            <ellipse cx="99" cy="135.4" rx="62" ry="5.6" fill="#ffffff" opacity="0.95"/>
+
+            <!-- snowflakes and sparkles around the tree -->
+            <g fill="#ffffff" opacity="0.75">
+              <circle cx="24" cy="42" r="1.3"/><circle cx="175" cy="32" r="1.5"/><circle cx="188" cy="80" r="1.1"/>
+              <circle cx="16" cy="88" r="1.2"/><circle cx="152" cy="52" r="1.1"/><circle cx="44" cy="24" r="1"/>
+            </g>
+            <g class="x-glint" fill="#fff3bf" opacity="0.85">
+              <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(39 41) scale(0.8)"/>
+              <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(165 65) scale(0.7)"/>
+              <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(27 74) scale(0.55)"/>
+              <path d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" transform="translate(172 91) scale(0.5)"/>
+            </g>
+
+            <!-- trunk -->
+            <rect x="93" y="116" width="14" height="21" rx="3" fill="url(#xgTrunk)"/>
+            <path d="M97 122v11M102 124v9" fill="none" stroke="#3b1f11" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+
+            <!-- bottom tier -->
+            <path d="M100 66 C93 78 80 88 63 95 C58 97 53 100 49 103 C54 105 58 107 62 109 C53 112 43 116 34 122 C58 126 80 128 100 128 C120 128 142 126 166 122 C157 116 147 112 138 109 C142 107 146 105 151 103 C147 100 142 97 137 95 C120 88 107 78 100 66 Z" fill="url(#xgTier3)" stroke="#063a2a" stroke-width="1" stroke-linejoin="round"/>
+            <path d="M95 77 C86 87 72 94 56 100" fill="none" stroke="#eef8ff" stroke-width="2.6" stroke-linecap="round" opacity="0.78"/>
+            <path d="M52 106 C47 108 43 111 39 114" fill="none" stroke="#eef8ff" stroke-width="2" stroke-linecap="round" opacity="0.62"/>
+            <path d="M143 106 C149 108 154 111 159 114" fill="none" stroke="#d6ebff" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
+
+            <!-- middle tier -->
+            <path d="M100 45 C94 56 82 65 68 71 C62 74 57 77 53 80 C58 83 63 85 68 86 C58 89 49 93 42 98 C61 101 81 103 100 103 C119 103 139 101 158 98 C151 93 142 89 132 86 C137 85 142 83 147 80 C143 77 138 74 132 71 C118 65 106 56 100 45 Z" fill="url(#xgTier2)" stroke="#07412e" stroke-width="1" stroke-linejoin="round"/>
+            <path d="M95 55 C88 63 77 69 64 75" fill="none" stroke="#eef8ff" stroke-width="2.3" stroke-linecap="round" opacity="0.74"/>
+            <path d="M51 84 C48 86 45 88 43 90" fill="none" stroke="#eef8ff" stroke-width="1.8" stroke-linecap="round" opacity="0.58"/>
+
+            <!-- top tier -->
+            <path d="M100 26 C96 36 87 44 76 50 C71 52 67 55 63 58 C68 60 72 62 77 63 C69 66 61 69 54 74 C71 77 86 79 100 79 C114 79 129 77 146 74 C139 69 131 66 123 63 C128 62 132 60 137 58 C133 55 129 52 124 50 C113 44 104 36 100 26 Z" fill="url(#xgTier1)" stroke="#0a5138" stroke-width="1" stroke-linejoin="round"/>
+            <path d="M97 35 C93 42 86 47 77 52" fill="none" stroke="#f3fbff" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+            <path d="M64 59 C61 60 59 62 57 64" fill="none" stroke="#f3fbff" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+
+            <!-- baubles -->
+            <g>
+              <rect x="83.8" y="43.4" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
+              <circle cx="86" cy="51" r="4.3" fill="url(#xgOrnRed)"/>
+              <circle cx="84.6" cy="49.5" r="1.3" fill="#ffffff" opacity="0.62"/>
+              <rect x="108.9" y="45.6" width="4.2" height="3.2" rx="1.2" fill="#ffd15c"/>
+              <circle cx="111" cy="53" r="4" fill="url(#xgOrnGold)"/>
+              <circle cx="109.7" cy="51.6" r="1.2" fill="#ffffff" opacity="0.68"/>
+              <rect x="61.4" y="69.2" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
+              <circle cx="64" cy="77" r="4.6" fill="url(#xgOrnCyan)"/>
+              <circle cx="62.5" cy="75.4" r="1.4" fill="#ffffff" opacity="0.68"/>
+              <rect x="97.4" y="72.8" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
+              <circle cx="100" cy="81" r="5" fill="url(#xgOrnRed)"/>
+              <circle cx="98.4" cy="79.3" r="1.5" fill="#ffffff" opacity="0.62"/>
+              <rect x="129.8" y="69.6" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
+              <circle cx="132" cy="77" r="4.4" fill="url(#xgOrnGold)"/>
+              <circle cx="130.6" cy="75.5" r="1.3" fill="#ffffff" opacity="0.68"/>
+              <rect x="44.4" y="96.2" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
+              <circle cx="47" cy="104" r="5" fill="url(#xgOrnRed)"/>
+              <circle cx="45.4" cy="102.3" r="1.5" fill="#ffffff" opacity="0.6"/>
+              <rect x="70.8" y="99.6" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
+              <circle cx="73" cy="107" r="4.5" fill="url(#xgOrnGold)"/>
+              <circle cx="71.6" cy="105.5" r="1.3" fill="#ffffff" opacity="0.66"/>
+              <rect x="97.4" y="99.4" width="5.2" height="3.4" rx="1.2" fill="#ffd15c"/>
+              <circle cx="100" cy="107" r="4.7" fill="url(#xgOrnCyan)"/>
+              <circle cx="98.5" cy="105.4" r="1.4" fill="#ffffff" opacity="0.68"/>
+              <rect x="125.8" y="99.0" width="4.4" height="3.2" rx="1.2" fill="#ffd15c"/>
+              <circle cx="128" cy="106" r="4.6" fill="url(#xgOrnRed)"/>
+              <circle cx="126.5" cy="104.4" r="1.3" fill="#ffffff" opacity="0.6"/>
+            </g>
+
+            <!-- golden garlands + twinkling lights -->
+            <g fill="none" stroke="#ffd66b" stroke-width="1.8" stroke-linecap="round" opacity="0.9">
+              <path d="M79 57 C88 67 112 67 121 57"/>
+              <path d="M65 86 C82 101 118 101 135 86"/>
+              <path d="M53 109 C76 124 124 124 147 109"/>
+            </g>
+            <g fill="none" stroke="#fff3bf" stroke-width="3.2" stroke-dasharray="0.4 5.4" stroke-linecap="round" opacity="0.9">
+              <path d="M79 57 C88 67 112 67 121 57"/>
+              <path d="M65 86 C82 101 118 101 135 86"/>
+              <path d="M53 109 C76 124 124 124 147 109"/>
+            </g>
+            <g>
+              <g class="xb1"><circle cx="84" cy="61.2" r="4.4" fill="#ffd15c" opacity="0.22"/><circle cx="84" cy="61.2" r="1.9" fill="#fff3bf"/></g>
+              <g class="xb2"><circle cx="94" cy="64" r="4.4" fill="#ff5b6a" opacity="0.24"/><circle cx="94" cy="64" r="1.9" fill="#ff929c"/></g>
+              <g class="xb3"><circle cx="105" cy="64" r="4.4" fill="#5fdcff" opacity="0.24"/><circle cx="105" cy="64" r="1.9" fill="#c9f5ff"/></g>
+              <g class="xb2"><circle cx="116" cy="61.4" r="4.4" fill="#3ee6a4" opacity="0.22"/><circle cx="116" cy="61.4" r="1.9" fill="#b9ffe2"/></g>
+              <g class="xb1"><circle cx="72" cy="90" r="4.5" fill="#3ee6a4" opacity="0.22"/><circle cx="72" cy="90" r="1.9" fill="#b9ffe2"/></g>
+              <g class="xb3"><circle cx="85" cy="94.6" r="4.5" fill="#ffd15c" opacity="0.24"/><circle cx="85" cy="94.6" r="1.9" fill="#fff3bf"/></g>
+              <g class="xb2"><circle cx="100" cy="97.2" r="4.5" fill="#ff5b6a" opacity="0.26"/><circle cx="100" cy="97.2" r="1.9" fill="#ff929c"/></g>
+              <g class="xb1"><circle cx="115" cy="94.6" r="4.5" fill="#5fdcff" opacity="0.24"/><circle cx="115" cy="94.6" r="1.9" fill="#c9f5ff"/></g>
+              <g class="xb3"><circle cx="128" cy="90" r="4.5" fill="#3ee6a4" opacity="0.22"/><circle cx="128" cy="90" r="1.9" fill="#b9ffe2"/></g>
+              <g class="xb2"><circle cx="60" cy="112" r="4.4" fill="#ffd15c" opacity="0.22"/><circle cx="60" cy="112" r="1.9" fill="#fff3bf"/></g>
+              <g class="xb1"><circle cx="74" cy="116.6" r="4.4" fill="#ff5b6a" opacity="0.24"/><circle cx="74" cy="116.6" r="1.9" fill="#ff929c"/></g>
+              <g class="xb3"><circle cx="87" cy="119.3" r="4.4" fill="#5fdcff" opacity="0.24"/><circle cx="87" cy="119.3" r="1.9" fill="#c9f5ff"/></g>
+              <g class="xb1"><circle cx="100" cy="120.2" r="4.4" fill="#ffd15c" opacity="0.22"/><circle cx="100" cy="120.2" r="1.9" fill="#fff3bf"/></g>
+              <g class="xb2"><circle cx="113" cy="119.3" r="4.4" fill="#3ee6a4" opacity="0.22"/><circle cx="113" cy="119.3" r="1.9" fill="#b9ffe2"/></g>
+              <g class="xb3"><circle cx="126" cy="116.6" r="4.4" fill="#ff5b6a" opacity="0.24"/><circle cx="126" cy="116.6" r="1.9" fill="#ff929c"/></g>
+              <g class="xb1"><circle cx="140" cy="112" r="4.4" fill="#5fdcff" opacity="0.24"/><circle cx="140" cy="112" r="1.9" fill="#c9f5ff"/></g>
+            </g>
+
+            <!-- star on top -->
+            <circle cx="100" cy="15" r="19" fill="url(#xgStarGlow)"/>
+            <g class="x-star">
+              <path d="M100 3 L102.94 10.95 L111.41 11.29 L104.76 16.55 L107.05 24.71 L100 20 L92.95 24.71 L95.24 16.55 L88.59 11.29 L97.06 10.95 Z" fill="url(#xgStar)" stroke="#fff3b0" stroke-width="0.8" stroke-linejoin="round"/>
+              <circle cx="97.2" cy="12.2" r="1.1" fill="#ffffff" opacity="0.8"/>
+            </g>
+
+            <!-- wrapped gifts under the tree -->
+            <g>
+              <ellipse cx="51" cy="137.4" rx="19" ry="3.2" fill="#06121f" opacity="0.35"/>
+              <rect x="38" y="119" width="27" height="18" rx="2.5" fill="url(#xgGiftRed)"/>
+              <rect x="34.5" y="116" width="34" height="6.5" rx="2" fill="#ff7080"/>
+              <rect x="48" y="116" width="6.5" height="21" fill="#ffd15c"/>
+              <path d="M51.2 116 C45 109 38 111 41 116 Z" fill="#ffd15c"/>
+              <path d="M51.2 116 C57.5 109 64.5 111 61.5 116 Z" fill="#ffc13d"/>
+              <circle cx="51.2" cy="116" r="2.5" fill="#ffe38d"/>
+              <circle cx="43.5" cy="126" r="1.2" fill="#fff" opacity="0.55"/><circle cx="58.5" cy="131" r="1.2" fill="#fff" opacity="0.45"/>
+
+              <ellipse cx="146" cy="137.4" rx="17" ry="3" fill="#06121f" opacity="0.32"/>
+              <rect x="134" y="121" width="25" height="16" rx="2.5" fill="url(#xgGiftBlue)"/>
+              <rect x="131" y="118" width="31" height="6" rx="2" fill="#63c7f5"/>
+              <rect x="144" y="118" width="5.5" height="19" fill="#eaf7ff"/>
+              <path d="M146.7 118 C142 112 136 113.5 138.5 118 Z" fill="#eaf7ff"/>
+              <path d="M146.7 118 C151.5 112 157.5 113.5 155 118 Z" fill="#d5edff"/>
+              <circle cx="146.7" cy="118" r="2.2" fill="#ffffff"/>
+
+              <!-- candy cane -->
+              <path d="M168 136 L168 108 C168 97 184 97 184 108" fill="none" stroke="#f6fbff" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M168 136 L168 108 C168 97 184 97 184 108" fill="none" stroke="#e63950" stroke-width="6.5" stroke-dasharray="4.2 4.2" stroke-linecap="butt"/>
+              <ellipse cx="168" cy="136.4" rx="8" ry="2.2" fill="#ffffff" opacity="0.85"/>
+
+              <!-- centre gift in front -->
+              <ellipse cx="98" cy="137.6" rx="20" ry="3.2" fill="#06121f" opacity="0.36"/>
+              <rect x="83" y="124" width="30" height="13" rx="2.5" fill="url(#xgGiftGold)"/>
+              <rect x="79.5" y="121" width="37" height="5.5" rx="2" fill="#ffe38a"/>
+              <rect x="95.5" y="121" width="5" height="16" fill="#e63950"/>
+              <path d="M98 121 C92 114 84.5 116 88.5 121 Z" fill="#ff5b6a"/>
+              <path d="M98 121 C104 114 111.5 116 107.5 121 Z" fill="#e63950"/>
+              <circle cx="98" cy="121" r="2.3" fill="#ffd15c"/>
+            </g>
+        
           </g>
 
-          <!-- wrapped gifts under the tree -->
-          <g>
-            <ellipse cx="51" cy="137.4" rx="19" ry="3.2" fill="#06121f" opacity="0.35"/>
-            <rect x="38" y="119" width="27" height="18" rx="2.5" fill="url(#xgGiftRed)"/>
-            <rect x="34.5" y="116" width="34" height="6.5" rx="2" fill="#ff7080"/>
-            <rect x="48" y="116" width="6.5" height="21" fill="#ffd15c"/>
-            <path d="M51.2 116 C45 109 38 111 41 116 Z" fill="#ffd15c"/>
-            <path d="M51.2 116 C57.5 109 64.5 111 61.5 116 Z" fill="#ffc13d"/>
-            <circle cx="51.2" cy="116" r="2.5" fill="#ffe38d"/>
-            <circle cx="43.5" cy="126" r="1.2" fill="#fff" opacity="0.55"/><circle cx="58.5" cy="131" r="1.2" fill="#fff" opacity="0.45"/>
-
-            <ellipse cx="146" cy="137.4" rx="17" ry="3" fill="#06121f" opacity="0.32"/>
-            <rect x="134" y="121" width="25" height="16" rx="2.5" fill="url(#xgGiftBlue)"/>
-            <rect x="131" y="118" width="31" height="6" rx="2" fill="#63c7f5"/>
-            <rect x="144" y="118" width="5.5" height="19" fill="#eaf7ff"/>
-            <path d="M146.7 118 C142 112 136 113.5 138.5 118 Z" fill="#eaf7ff"/>
-            <path d="M146.7 118 C151.5 112 157.5 113.5 155 118 Z" fill="#d5edff"/>
-            <circle cx="146.7" cy="118" r="2.2" fill="#ffffff"/>
-
-            <!-- candy cane -->
-            <path d="M168 136 L168 108 C168 97 184 97 184 108" fill="none" stroke="#f6fbff" stroke-width="6.5" stroke-linecap="round"/>
-            <path d="M168 136 L168 108 C168 97 184 97 184 108" fill="none" stroke="#e63950" stroke-width="6.5" stroke-dasharray="4.2 4.2" stroke-linecap="butt"/>
-            <ellipse cx="168" cy="136.4" rx="8" ry="2.2" fill="#ffffff" opacity="0.85"/>
-
-            <!-- centre gift in front -->
-            <ellipse cx="98" cy="137.6" rx="20" ry="3.2" fill="#06121f" opacity="0.36"/>
-            <rect x="83" y="124" width="30" height="13" rx="2.5" fill="url(#xgGiftGold)"/>
-            <rect x="79.5" y="121" width="37" height="5.5" rx="2" fill="#ffe38a"/>
-            <rect x="95.5" y="121" width="5" height="16" fill="#e63950"/>
-            <path d="M98 121 C92 114 84.5 116 88.5 121 Z" fill="#ff5b6a"/>
-            <path d="M98 121 C104 114 111.5 116 107.5 121 Z" fill="#e63950"/>
-            <circle cx="98" cy="121" r="2.3" fill="#ffd15c"/>
+          <!-- snowman on the left -->
+          <g class="x-snowman">
+            <ellipse cx="21" cy="149" rx="16" ry="3" fill="#eef6ff" opacity="0.85"/>
+            <ellipse cx="21" cy="149.6" rx="12" ry="2.2" fill="#06121f" opacity="0.22"/>
+            <circle cx="21" cy="138.2" r="11.2" fill="url(#xmSnow)"/>
+            <circle cx="21" cy="122.6" r="8.2" fill="url(#xmSnow)"/>
+            <circle cx="21" cy="109.6" r="6.2" fill="url(#xmSnow)"/>
+            <path d="M14.6 114.6 C18.4 117 24 117 27.6 114.4 L27.2 117.2 C23.6 119.4 18.2 119.4 14.8 117.2 Z" fill="#e63950"/>
+            <path d="M15.8 117.4 C15.2 120.6 14.2 123.6 13.2 126.4 L16.6 126.8 C17.4 123.6 18.2 120.6 18.6 118 Z" fill="#d3223a"/>
+            <path d="M15.3 120.6 L17.6 121 M14.5 123.4 L16.8 123.8" fill="none" stroke="#ffd15c" stroke-width="1" stroke-linecap="round"/>
+            <circle cx="21" cy="125.4" r="1" fill="#243044"/><circle cx="21" cy="133" r="1.05" fill="#243044"/><circle cx="21" cy="141" r="1.1" fill="#243044"/>
+            <path d="M11.6 121.6 C8 119.4 5.4 116.6 3.6 113 M5.4 117 L4.2 113.4 M5.4 117 L8.6 115.8" fill="none" stroke="#7a4a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M30.4 121.6 C34 119.4 36.6 116.6 38.4 113 M36.6 117 L37.8 113.4 M36.6 117 L33.4 115.8" fill="none" stroke="#7a4a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="18.8" cy="107.8" r="0.95" fill="#243044"/><circle cx="23.2" cy="107.8" r="0.95" fill="#243044"/>
+            <path d="M21 109.2 L27.4 110.4 L21 111.4 Z" fill="#ff8a2a"/>
+            <circle cx="17.9" cy="111.4" r="0.55" fill="#243044"/><circle cx="19.4" cy="112.6" r="0.55" fill="#243044"/><circle cx="22.6" cy="112.6" r="0.55" fill="#243044"/><circle cx="24.1" cy="111.4" r="0.55" fill="#243044"/>
+            <rect x="14.2" y="99.6" width="13.6" height="3.2" rx="1.4" fill="#1b2433"/>
+            <rect x="16.2" y="89.6" width="9.6" height="10.4" rx="1.6" fill="#1b2433"/>
+            <rect x="16.2" y="96" width="9.6" height="2.4" fill="#e63950"/>
+            <path d="M15.8 90.4 C18 88.6 24 88.4 26.4 90.2" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.9"/>
           </g>
         </svg>
       </div>
+
     </header>
 
     <div class="layout">
@@ -3913,6 +4473,27 @@
       <!-- 1. Is it working? -->
       <section id="healthPanel" class="health busy" data-tip="health">
         <div class="health-band"></div>
+        <!-- Gift bow on the status card (v4.1 Christmas decoration, visual only) -->
+        <div class="xmas-bow" aria-hidden="true">
+          <svg viewBox="0 0 92 64" focusable="false">
+            <defs>
+              <linearGradient id="xbowA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7b87"/><stop offset="0.55" stop-color="#e6283e"/><stop offset="1" stop-color="#b11226"/></linearGradient>
+              <linearGradient id="xbowB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b78"/><stop offset="0.55" stop-color="#dc2338"/><stop offset="1" stop-color="#a50f22"/></linearGradient>
+              <linearGradient id="xbowK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe68f"/><stop offset="1" stop-color="#f0a81c"/></linearGradient>
+            </defs>
+            <path d="M44 26 C39 36 31 47 22 59 L33 55.5 L38 62 C41 50 45 38 49 28 Z" fill="#c91f36"/>
+            <path d="M48 26 C53 36 61 47 70 59 L59 55.5 L54 62 C51 50 47 38 43 28 Z" fill="#e63950"/>
+            <path d="M44.6 30 C40.4 38.6 34.8 47.4 28 56.4 M47.4 30 C51.6 38.6 57.2 47.4 64 56.4" fill="none" stroke="#ffd66b" stroke-width="1" stroke-linecap="round" opacity="0.75"/>
+            <path d="M45 21 C38 8 22 1 11 5 C2 9 4 25 16 30 C25 33.5 37 29 45 25 Z" fill="url(#xbowA)" stroke="#ffd66b" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M42.5 22 C36 15 24 11 15 12.5 C11 13.2 10 17 13 20 C18 24 32 25 42.5 22 Z" fill="#9c1026" opacity="0.5"/>
+            <path d="M14 9 C22 6.5 33 9.5 39 15" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2" stroke-linecap="round"/>
+            <path d="M47 21 C54 8 70 1 81 5 C90 9 88 25 76 30 C67 33.5 55 29 47 25 Z" fill="url(#xbowB)" stroke="#ffd66b" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M49.5 22 C56 15 68 11 77 12.5 C81 13.2 82 17 79 20 C74 24 60 25 49.5 22 Z" fill="#9c1026" opacity="0.5"/>
+            <path d="M78 9 C70 6.5 59 9.5 53 15" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round"/>
+            <rect x="39.5" y="16" width="13" height="13" rx="4" fill="url(#xbowK)" stroke="#fff3bf" stroke-width="1"/>
+            <path d="M43 19.4 C45 20.8 47 20.8 49 19.4" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
         <div class="health-main">
           <div class="health-head">
             <div class="stamp"></div>
@@ -4314,7 +4895,7 @@
           <span class="release-badge">v4.1.0</span>
           <div class="release-copy">
             <div class="release-title" data-i18n="release.title">HrazCode 4.1.0 — Christmas Edition</div>
-            <div class="release-text" data-i18n="release.text">A Christmas tree, snow, string lights and ornaments across the deck. Pure holiday decoration — auto-continue, limit handling and auto-rotate stay exactly as they were.</div>
+            <div class="release-text" data-i18n="release.text">A pine garland with lights and baubles, a bigger tree scene with Santa and reindeer, a snowman, a wreath, gift bows, snow caps, candy ribbons and falling snow across the deck. Pure holiday decoration — auto-continue, limit handling and auto-rotate stay exactly as they were.</div>
           </div>
           <button id="btnChangelog" class="btn btn-sm" data-icon="sparkle" data-tip="changelog" data-i18n="release.button">What's new</button>
         </div>
@@ -4462,6 +5043,14 @@
       <span id="inspBody" class="insp-body"></span>
     </div>
     <div class="insp-credit">
+      <!-- Festive greeting chip beside the credit (v4.1 Christmas decoration) -->
+      <span class="xmas-foot-greet">
+        <svg viewBox="0 0 16 18" aria-hidden="true" focusable="false">
+          <path d="M8 1 L11 5.4 H9.2 L12 9.4 H10 L13.2 14 H2.8 L6 9.4 H4 L6.8 5.4 H5 Z" fill="currentColor"/>
+          <rect x="7.1" y="14" width="1.8" height="3" rx="0.5" fill="#b7793f"/>
+        </svg>
+        <span data-i18n="xmas.greeting">Merry Christmas</span>
+      </span>
       <!-- Holly sprig beside the credit (v4.1 Christmas decoration) -->
       <span class="insp-holly" aria-hidden="true">
         <svg viewBox="0 0 40 26" focusable="false">
@@ -4518,7 +5107,7 @@
         <div>
           <div class="changelog-kicker" data-i18n="changelog.kicker">Release notes</div>
           <h3 id="changelogTitle" data-i18n="changelog.title">HrazCode 4.1.0</h3>
-          <p class="changelog-sub" data-i18n="changelog.sub">Christmas Edition: a decorated tree, snow, string lights and ornaments across the deck. Decoration only — nothing changed under the hood.</p>
+          <p class="changelog-sub" data-i18n="changelog.sub">Christmas Edition, maxed out: a pine garland of lights and baubles, a bigger tree scene with Santa and reindeer, a snowman, a moon and a little pine, plus snow caps, candy ribbons, a wreath and a gift bow across the deck. Decoration only — nothing changed under the hood.</p>
         </div>
         <span class="tag ok" data-i18n="changelog.latest">Latest</span>
       </div>
@@ -4526,8 +5115,8 @@
         <section class="changelog-section">
           <h4 data-i18n="changelog.highlights">Highlights</h4>
           <ul>
-            <li data-i18n="changelog.v41h1">Christmas tree scene: the deck header now shows a snow-dusted pine with a glowing star, baubles, golden garlands, twinkling lights, wrapped gifts and a candy cane.</li>
-            <li data-i18n="changelog.v41h2">Decorations everywhere: a Santa hat on the HrazCode mark, string lights under the title bar, falling snow, holly on the rail and footer, a Merry Christmas chip and a festive release banner.</li>
+            <li data-i18n="changelog.v41h1">Pine garland and bigger tree scene: the title bar now hangs a rope-light garland with twinkling bulbs and baubles, and the header scene adds Santa in his sleigh with reindeer, a snowman, a moon, a little snow-dusted pine and a bead garland on the tree.</li>
+            <li data-i18n="changelog.v41h2">Christmas everywhere you look: gift bows, snow caps, candy ribbons, holly and a golden star on the cards, a wreath and dangling baubles on the rail, a snow drift and Merry Christmas chip in the footer, a snowy pine village behind the deck and denser falling snow.</li>
             <li data-i18n="changelog.v41h3">HrazCode 4.1.0 is the Christmas Edition: a pure visual update on top of 4.0.0.</li>
           </ul>
         </section>
@@ -4535,7 +5124,7 @@
           <h4 data-i18n="changelog.improvements">Improvements</h4>
           <ul>
             <li data-i18n="changelog.v41i1">Every decoration layer ignores clicks and keeps the layout: buttons, switches, limit cards and logs work exactly as in 4.0.0.</li>
-            <li data-i18n="changelog.v41i2">Snow, lights and the tree respect the system's reduced-motion setting, and everything stays readable in dark and light themes.</li>
+            <li data-i18n="changelog.v41i2">Snow, garland lights, the sleigh, the wreath and the tree respect the system's reduced-motion setting, and everything stays readable in dark and light themes.</li>
           </ul>
         </section>
         <section class="changelog-section">
@@ -4888,7 +5477,7 @@
       "backup.langEs": "Spanish",
       "xmas.greeting": "Merry Christmas",
       "release.title": "HrazCode 4.1.0 — Christmas Edition",
-      "release.text": "A Christmas tree, snow, string lights and ornaments across the deck. Pure holiday decoration — auto-continue, limit handling and auto-rotate stay exactly as they were.",
+      "release.text": "A pine garland with lights and baubles, a bigger tree scene with Santa and reindeer, a snowman, a wreath, gift bows, snow caps, candy ribbons and falling snow across the deck. Pure holiday decoration — auto-continue, limit handling and auto-rotate stay exactly as they were.",
       "release.button": "What's new",
       "app.launchLink": "OpenCode Desktop link",
       "app.launchLinkDesc": "Launch buttons open the original OpenCode. Repair puts opencode:// links back on it.",
@@ -4896,16 +5485,16 @@
       "btn.repairBusy": "Repairing…",
       "changelog.kicker": "Release notes",
       "changelog.title": "HrazCode 4.1.0",
-      "changelog.sub": "Christmas Edition: a decorated tree, snow, string lights and ornaments across the deck. Decoration only — nothing changed under the hood.",
+      "changelog.sub": "Christmas Edition, maxed out: a pine garland of lights and baubles, a bigger tree scene with Santa and reindeer, a snowman, a moon and a little pine, plus snow caps, candy ribbons, a wreath and a gift bow across the deck. Decoration only — nothing changed under the hood.",
       "changelog.latest": "Latest",
       "changelog.highlights": "Highlights",
       "changelog.improvements": "Improvements",
       "changelog.kept": "Kept exactly as before",
-      "changelog.v41h1": "Christmas tree scene: the deck header now shows a snow-dusted pine with a glowing star, baubles, golden garlands, twinkling lights, wrapped gifts and a candy cane.",
-      "changelog.v41h2": "Decorations everywhere: a Santa hat on the HrazCode mark, string lights under the title bar, falling snow, holly on the rail and footer, a Merry Christmas chip and a festive release banner.",
+      "changelog.v41h1": "Pine garland and bigger tree scene: the title bar now hangs a rope-light garland with twinkling bulbs and baubles, and the header scene adds Santa in his sleigh with reindeer, a snowman, a moon, a little snow-dusted pine and a bead garland on the tree.",
+      "changelog.v41h2": "Christmas everywhere you look: gift bows, snow caps, candy ribbons, holly and a golden star on the cards, a wreath and dangling baubles on the rail, a snow drift and Merry Christmas chip in the footer, a snowy pine village behind the deck and denser falling snow.",
       "changelog.v41h3": "HrazCode 4.1.0 is the Christmas Edition: a pure visual update on top of 4.0.0.",
       "changelog.v41i1": "Every decoration layer ignores clicks and keeps the layout: buttons, switches, limit cards and logs work exactly as in 4.0.0.",
-      "changelog.v41i2": "Snow, lights and the tree respect the system's reduced-motion setting, and everything stays readable in dark and light themes.",
+      "changelog.v41i2": "Snow, garland lights, the sleigh, the wreath and the tree respect the system's reduced-motion setting, and everything stays readable in dark and light themes.",
       "changelog.v41k1": "OpenCode Desktop and CLI limit handling, auto-rotate, auto-continue, updates, notices and maintenance are untouched.",
       "changelog.v41k2": "No accounts, no ads, no ranking, nothing uploaded: HrazCode stays local and offline as before.",
       "changelog.v41k3": "The HrazCode mark, the Early Access badge and the based on the original : Harraz footer stay right where they belong.",
@@ -5307,7 +5896,7 @@
       "tip.language": ["Language", "HrazCode's language. Automatic uses Spanish when Windows is in Spanish, English otherwise. It switches right away; the tray menu and popups pick it up the next time they open."],
       "tip.theme": ["Theme", "Switches HrazCode between the dark and light looks, or follows Windows. Your choice is saved on this PC."],
       "tip.changelog": ["What's new", "Opens the HrazCode 4.1.0 release notes. They are stored in the app and never downloaded."],
-      "tip.xmas": ["Merry Christmas!", "HrazCode 4.1 is the Christmas Edition: a decorated tree, snow, string lights and ornaments. Purely visual — nothing changes in how HrazCode works."],
+      "tip.xmas": ["Merry Christmas!", "HrazCode 4.1 is the Christmas Edition: a garland of lights, a bigger tree with Santa and reindeer, a snowman, snow caps, candy ribbons, a wreath, a gift bow and falling snow. Purely visual — nothing changes in how HrazCode works."],
       "tip.navOverview": ["Overview", "Jump to the top: status, main actions and protection at a glance."],
       "tip.navShield": ["Shield", "Background protection, auto-rotate and the switches that keep OpenCode on a working IP."],
       "tip.navInsights": ["Insights", "Jump to Insights: a local-only summary of tokens, chats, projects, models and HrazCode's protection."],
@@ -5658,7 +6247,7 @@
       "backup.langEs": "Español",
       "xmas.greeting": "Feliz Navidad",
       "release.title": "HrazCode 4.1.0 — Edición Navidad",
-      "release.text": "Un árbol de Navidad, nieve, luces y adornos por todo el panel. Pura decoración navideña: el continuar automático, el manejo del límite y el giro automático siguen exactamente igual.",
+      "release.text": "Una guirnalda de luces y bolas, una escena más grande con Papá Noel y renos, un muñeco de nieve, una corona, lazos de regalo, copos de nieve, cintas de caramelo y nieve cayendo por todo el panel. Pura decoración navideña: el continuar automático, el manejo del límite y el giro automático siguen exactamente igual.",
       "release.button": "Novedades",
       "app.launchLink": "Enlace a OpenCode Desktop",
       "app.launchLinkDesc": "Los botones de inicio abren el OpenCode original. Reparar vuelve a apuntar los enlaces opencode:// a él.",
@@ -5666,16 +6255,16 @@
       "btn.repairBusy": "Reparando…",
       "changelog.kicker": "Notas de la versión",
       "changelog.title": "HrazCode 4.1.0",
-      "changelog.sub": "Edición Navidad: un árbol decorado, nieve, luces y adornos por todo el panel. Solo decoración: nada cambia por dentro.",
+      "changelog.sub": "Edición Navidad, a tope: una guirnalda de luces y bolas bajo la barra de título, una escena más grande con Papá Noel y sus renos, un muñeco de nieve, la luna y un pequeño pino, además de copos de nieve, lazos, cintas de caramelo, una corona y un lazo de regalo por todo el panel. Solo decoración: nada cambia por dentro.",
       "changelog.latest": "Actual",
       "changelog.highlights": "Novedades",
       "changelog.improvements": "Mejoras",
       "changelog.kept": "Igual que antes",
-      "changelog.v41h1": "Escena del árbol de Navidad: la cabecera del panel ahora muestra un pino nevado con una estrella brillante, bolas, guirnaldas doradas, luces parpadeantes, regalos envueltos y un bastón de caramelo.",
-      "changelog.v41h2": "Adornos por todas partes: gorro de Papá Noel en la marca de HrazCode, luces bajo la barra de título, nieve cayendo, acebo en la barra lateral y el pie, una insignia de Feliz Navidad y un banner navideño.",
+      "changelog.v41h1": "Guirnalda y escena más grande: la barra de título ahora cuelga una guirnalda de pino con luces parpadeantes y bolas, y la escena de la cabecera añade a Papá Noel en su trineo con renos, un muñeco de nieve, la luna, un pequeño pino nevado y una guirnalda de cuentas en el árbol.",
+      "changelog.v41h2": "Navidad por todas partes: lazos de regalo, copos de nieve, cintas de caramelo, acebo y una estrella dorada en las tarjetas, una corona y bolas colgantes en la barra lateral, un montón de nieve y la insignia de Feliz Navidad en el pie, un pueblo de pinos nevados detrás del panel y más nieve cayendo.",
       "changelog.v41h3": "HrazCode 4.1.0 es la Edición Navidad: una actualización puramente visual sobre 4.0.0.",
       "changelog.v41i1": "Cada capa de decoración ignora los clics y mantiene el diseño: botones, interruptores, avisos de límite y registros funcionan exactamente igual que en 4.0.0.",
-      "changelog.v41i2": "La nieve, las luces y el árbol respetan la opción de movimiento reducido del sistema, y todo se sigue leyendo bien en los temas oscuro y claro.",
+      "changelog.v41i2": "La nieve, las luces de la guirnalda, el trineo, la corona y el árbol respetan la opción de movimiento reducido del sistema, y todo se sigue leyendo bien en los temas oscuro y claro.",
       "changelog.v41k1": "El manejo del límite en OpenCode Desktop y CLI, el giro automático, el continuar automático, las actualizaciones, los avisos y el mantenimiento no se tocan.",
       "changelog.v41k2": "Sin cuentas, sin anuncios, sin ranking y sin subir nada: HrazCode sigue siendo local y offline como antes.",
       "changelog.v41k3": "La marca HrazCode, la insignia Early Access y el pie based on the original : Harraz se quedan donde deben.",
@@ -6075,7 +6664,7 @@
       "tip.language": ["Idioma", "El idioma de HrazCode. Automático usa español si Windows está en español y si no, inglés. Cambia al momento; el menú de la bandeja y los avisos lo cogen la próxima vez que se abren."],
       "tip.theme": ["Tema", "Cambia HrazCode entre el aspecto oscuro y el claro, o sigue a Windows. Tu elección se guarda en este PC."],
       "tip.changelog": ["Novedades", "Abre las notas de la versión 4.1.0 de HrazCode. Están guardadas en la app y nunca se descargan."],
-      "tip.xmas": ["¡Feliz Navidad!", "HrazCode 4.1 es la edición de Navidad: un árbol decorado, nieve, luces y adornos. Solo es visual: nada cambia en cómo funciona HrazCode."],
+      "tip.xmas": ["¡Feliz Navidad!", "HrazCode 4.1 es la edición de Navidad: una guirnalda de luces, un árbol más grande con Papá Noel y renos, un muñeco de nieve, copos de nieve, cintas de caramelo, una corona, un lazo de regalo y nieve cayendo. Solo es visual: nada cambia en cómo funciona HrazCode."],
       "tip.navOverview": ["Resumen", "Ve arriba del todo: estado, acciones principales y protección de un vistazo."],
       "tip.navShield": ["Escudo", "Protección en segundo plano, giro automático y los interruptores que mantienen OpenCode en una IP que funciona."],
       "tip.navInsights": ["Estadísticas", "Ve a Estadísticas: un resumen solo local de tokens, chats, proyectos, modelos y la protección de HrazCode."],
@@ -6451,19 +7040,49 @@
     visible.forEach((n) => n.style.setProperty("--i", String(i++)));
   }
 
-  // Christmas Edition (v4.1): fills the string lights under the title bar. Visual only.
+  // Christmas Edition (v4.1): fills the pine garland with lights and baubles under the title bar. Visual only.
   function initXmasLights() {
     const box = document.getElementById("xmasLights");
-    if (!box || box.childElementCount) return;
-    const count = 34;
-    for (let k = 0; k < count; k++) {
-      const bulb = document.createElement("i");
-      bulb.className = "c" + (k % 4);
-      bulb.style.setProperty("--i", String(k % 7));
-      const arc = Math.sin((k / (count - 1)) * Math.PI);
-      bulb.style.setProperty("--drop", (arc * 4.5).toFixed(2) + "px");
-      box.appendChild(bulb);
-    }
+    if (!box) return;
+    const SWAG = 150;
+    const cols = ["#ff586a", "#ffc83d", "#3ee6a4", "#5fdcff"];
+    const orn = [
+      ["#ff586a", "#ffd4d8"], ["#ffc83d", "#fff1b8"],
+      ["#3ee6a4", "#d5ffec"], ["#5fdcff", "#ddf9ff"],
+    ];
+    const curve = "M0 -2 Q75 50 150 -2";
+    const bulbs = [[19.5, 11.2], [45, 20.6], [75, 25], [105, 20.6], [130.5, 11.2]];
+    const build = () => {
+      const count = Math.max(2, Math.ceil(window.innerWidth / SWAG) + 1);
+      let html = "";
+      for (let s = 0; s < count; s++) {
+        const o1 = orn[s % 4], o2 = orn[(s + 1) % 4], o3 = orn[(s + 3) % 4];
+        html += `<svg viewBox="0 0 150 40" aria-hidden="true" focusable="false">`
+          + `<path d="${curve}" fill="none" stroke="#06301f" stroke-width="8" stroke-linecap="round"/>`
+          + `<path d="${curve}" fill="none" stroke="#1c8f59" stroke-width="5.5" stroke-linecap="round"/>`
+          + `<path d="${curve}" fill="none" stroke="#ffd66b" stroke-width="1.5" stroke-dasharray="1 6" stroke-linecap="round" opacity="0.95"/>`
+          + `<path d="${curve}" fill="none" stroke="#8bf2bd" stroke-width="1.2" stroke-dasharray="1 8" stroke-dashoffset="3" stroke-linecap="round" opacity="0.6"/>`
+          + `<line x1="75" y1="24" x2="75" y2="29" stroke="#ffd66b" stroke-width="1"/>`
+          + `<circle cx="75" cy="33.4" r="5.3" fill="${o1[0]}"/><circle cx="75" cy="33.4" r="5.3" fill="none" stroke="${o1[1]}" stroke-opacity="0.5" stroke-width="0.9"/><circle cx="73.3" cy="31.7" r="1.5" fill="#fff" opacity="0.66"/><rect x="73.2" y="27.9" width="3.6" height="2.5" rx="0.9" fill="#ffd66b"/>`
+          + `<line x1="30" y1="14.6" x2="30" y2="22" stroke="#ffd66b" stroke-width="0.8"/>`
+          + `<circle cx="30" cy="25" r="3.5" fill="${o2[0]}"/><circle cx="28.8" cy="23.8" r="1" fill="#fff" opacity="0.62"/>`
+          + `<line x1="120" y1="14.6" x2="120" y2="22" stroke="#ffd66b" stroke-width="0.8"/>`
+          + `<circle cx="120" cy="25" r="3.5" fill="${o3[0]}"/><circle cx="118.8" cy="23.8" r="1" fill="#fff" opacity="0.62"/>`;
+        bulbs.forEach(([x, y], k) => {
+          const c = cols[(k + s) % 4];
+          const d = (-((k * 3 + s * 5) % 17) / 7).toFixed(2);
+          html += `<g class="g-b" style="--d:${d}s"><circle cx="${x}" cy="${y}" r="5.8" fill="${c}" opacity="0.24"/><circle cx="${x}" cy="${y}" r="2.7" fill="${c}"/><circle cx="${x - 0.8}" cy="${y - 0.8}" r="0.95" fill="#fff" opacity="0.88"/></g>`;
+        });
+        html += `</svg>`;
+      }
+      box.innerHTML = html;
+    };
+    build();
+    let resizeTimer = 0;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(build, 160);
+    });
   }
 
   // A highlight that slides to the active tab instead of jumping (tabs, mode tabs, Simple/Advanced).

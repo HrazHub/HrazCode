@@ -1,6 +1,6 @@
 # HrazCode download site
 
-A static landing page for HrazCode 4.1.0, the Christmas Edition (a decorated Christmas tree, falling snow, string lights, a Santa hat, holly and ornaments across the Control Deck — decoration only, with limit handling and automatic continue untouched — on top of the 4.0 local-only Insights dashboard, keyboard command palette, settings backup & restore and OpenCode Desktop 2.6+ support). No build step, no CDN, no external fonts.
+A static landing page for HrazCode 4.1.0, the Christmas Edition, maxed out (a pine garland of lights and baubles, a bigger tree scene with Santa and reindeer, snow caps, candy ribbons, a wreath, a gift bow, a Santa hat and falling snow across the Control Deck — decoration only, with limit handling and automatic continue untouched — on top of the 4.0 local-only Insights dashboard, keyboard command palette, settings backup & restore and OpenCode Desktop 2.6+ support). No build step, no CDN, no external fonts.
 
 ## Preview
 
@@ -26,10 +26,10 @@ When the app is rebuilt:
 2. Update the size and SHA-256 shown in `index.html` (`#releaseSize`, `#downloadSize`, `#checksum` and the `data-copy` value).
 3. Re-run the page once to confirm the download link and checksum match.
 
-The current copy is **4.1.0** (18,734,052 bytes, 17.9 MB), SHA-256:
+The current copy is **4.1.0** (18,741,602 bytes, 17.9 MB), SHA-256:
 
 ```
-9a8d6f5fa111210fbf15e00be62d16b5d46231a56231d9bc58f08e2211efc633
+48299cd826ed9b4cf2c751780b44c4142acab43e35810c5229f560213d9a104f
 ```
 
 ## Files
@@ -38,9 +38,9 @@ The current copy is **4.1.0** (18,734,052 bytes, 17.9 MB), SHA-256:
 - `changelog.html` — the full release notes.
 - `styles.css` — palette and type borrowed from the app's Control Deck: deep navy glass, electric cyan and violet signals, amber kept for the HrazCode mark, Bahnschrift + Segoe UI Variable + Cascadia Mono (system fonts only).
 - `script.js` - menu, screenshot lightbox, checksum copy, footer year, and the live maintenance notice.
-- `assets/hrazcode-app.png` — HrazCode 4.1.0 Advanced view (dark theme, Christmas Edition decorations: string lights, Santa hat, tree scene, Merry Christmas chip and holly), rendered from the real app UI with sample data.
-- `assets/hrazcode-insights.png` — HrazCode 4.1.0 Insights dashboard (dark theme, 14-day range), rendered from the real app UI with sample data.
-- `assets/hrazcode-logs.png`, `assets/hrazcode-light.png` — Logs and Connection type panels in the dark and ice-paper light themes, rendered from the 4.1.0 UI with the Christmas decorations.
+- `assets/hrazcode-app.png` — HrazCode 4.1.0 Advanced view (dark theme, Christmas Edition decorations: pine garland of lights and baubles, Santa hat, bigger tree scene with Santa and reindeer, snowman, gift bow, wreath, snow caps, candy ribbons and Merry Christmas chip), rendered from the real app UI with sample data.
+- `assets/hrazcode-insights.png` — HrazCode 4.1.0 Insights dashboard (dark theme, 14-day range) below the pine garland, snow caps and falling snow, rendered from the real app UI with sample data.
+- `assets/hrazcode-logs.png`, `assets/hrazcode-light.png` — Logs and Insights panels in the dark and ice-paper light themes, rendered from the 4.1.0 UI with the Christmas pine garland, snow caps, wreaths, ribbon trims and falling snow.
 - `assets/settings-panel.png` — HrazCode 4.1.0 app settings rows (startup, notifications, automatic updates, update notifications, Updates, Limit handling, OpenCode extras, Voice typing, Language, Theme and Backup & restore), cropped at 2× from the 4.1.0 UI.
 - `assets/hrazcode-icon*.png` — HrazCode app icon.
 - `downloads/HrazCode-Setup.exe` — the Windows installer.
