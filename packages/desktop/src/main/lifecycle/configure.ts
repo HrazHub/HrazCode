@@ -3,7 +3,7 @@ import { mkdirSync, rmSync } from "node:fs"
 import { enableCompileCache } from "node:module"
 import { homedir, tmpdir } from "node:os"
 import path from "node:path"
-import { app, BrowserWindow } from "electron"
+import { app, BrowserWindow, shell } from "electron"
 import { debugBuild, memoryLogInterval } from "@opencode/gui-plugins/debug/options"
 import { APP_ID, APP_NAME, CHANNEL } from "../constants"
 import { remoteDebuggingPort } from "../diagnostics/options"
@@ -69,10 +69,38 @@ export function configureApplication() {
     // ~/.local/share/opencode, ~/.config/opencode and the service registration
     // and one app can replace the other's background service.
     applyXdgRoots(path.join(app.getPath("userData"), "xdg"))
+    ensureWindowsDevShortcut()
   }
 
   // V8 bytecode for the main bundle survives between launches, like the renderer's code cache.
   enableCompileCache(path.join(app.getPath("userData"), "compile-cache"))
+}
+
+// Windows resolves a taskbar button's icon through the Start Menu shortcut
+// whose AppUserModelID matches the process AUMID. Packaged builds ship that
+// shortcut through the installer; an unpacked Electron process has none, so
+// Windows falls back to Electron's atom icon even though the window itself
+// carries the HrazCode icon. Register a per-user shortcut for the dev AUMID so
+// unpackaged runs use the same HrazCode icon as the installed app.
+function ensureWindowsDevShortcut() {
+  if (process.platform !== "win32" || app.isPackaged) return
+
+  try {
+    const appPath = app.getAppPath()
+    const programs = path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs")
+    mkdirSync(programs, { recursive: true })
+    shell.writeShortcutLink(path.join(programs, "HrazCode Dev.lnk"), "replace", {
+      target: process.execPath,
+      cwd: appPath,
+      args: `"${appPath}"`,
+      description: APP_NAME,
+      icon: path.join(appPath, "resources", "icons", "icon.ico"),
+      iconIndex: 0,
+      appUserModelId: APP_ID,
+    })
+  } catch {
+    /* best-effort: a missing shortcut only affects the taskbar icon */
+  }
 }
 
 export function acquireApplicationLock() {

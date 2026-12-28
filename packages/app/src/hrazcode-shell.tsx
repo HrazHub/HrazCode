@@ -321,15 +321,18 @@ export function HrazcodeSidebarFooter(props: { collapsed?: boolean }) {
   const platform = usePlatform()
   const servers = useServers()
   const layout = useLayout()
+  const valid = (value: string | undefined) =>
+    value && value.length > 0 && !value.startsWith("0.0.0") ? value : undefined
   const [state, setState] = createStore<{ version?: string }>({
-    version: platform.version && !platform.version.startsWith("0.0.0") ? platform.version : undefined,
+    version: valid(platform.version),
   })
 
   onMount(() => {
+    if (valid(platform.version)) return
     void platform.hrazcode
       ?.appVersion()
       .then((value) => {
-        if (typeof value === "string" && value.length > 0 && !value.startsWith("0.0.0")) setState("version", value)
+        if (valid(value)) setState("version", value)
       })
       .catch(() => undefined)
   })
@@ -356,7 +359,13 @@ export function HrazcodeSidebarFooter(props: { collapsed?: boolean }) {
             when={state.version}
             fallback={<span>{language.t("shell.sidebar.versionUnknown")}</span>}
           >
-            {(version) => <span>{language.t("shell.sidebar.version", { version: version() })}</span>}
+            {(version) => (
+              <span>
+                {language.t("shell.sidebar.version", {
+                  version: language.t("hrazcode.version.label", { version: version() }),
+                })}
+              </span>
+            )}
           </Show>
         </div>
       </Show>

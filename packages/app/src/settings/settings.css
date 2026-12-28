@@ -550,6 +550,56 @@
   background: var(--v2-background-bg-layer-02);
 }
 
+.hrazcode-changelog {
+  gap: 24px;
+}
+
+.hrazcode-changelog-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hrazcode-changelog-entry + .hrazcode-changelog-entry {
+  padding-top: 24px;
+  border-top: 0.5px solid var(--v2-border-border-muted);
+}
+
+.hrazcode-changelog-entry-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hrazcode-changelog-entry-header h3 {
+  margin: 0;
+  color: var(--v2-text-text-base);
+  font-size: 15px;
+  font-weight: 540;
+  line-height: var(--line-height-base);
+}
+
+.hrazcode-changelog-entry-header span {
+  flex-shrink: 0;
+  color: var(--v2-text-text-faint);
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+}
+
+.hrazcode-changelog-entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--v2-text-text-base);
+}
+
+.hrazcode-changelog-entry-list li::marker {
+  color: var(--v2-text-text-faint);
+}
+
 .settings-crates {
   padding-top: 20px;
   border-top: 0.5px solid var(--v2-border-border-base);

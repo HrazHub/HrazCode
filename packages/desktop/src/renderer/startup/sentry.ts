@@ -1,7 +1,13 @@
 import pkg from "../../../package.json"
+import rootVersion from "../../../../../VERSION?raw"
 
 export function desktopVersion() {
-  return import.meta.env.OPENCODE_VERSION ?? pkg.version
+  const root = rootVersion.trim()
+  const stamped = import.meta.env.OPENCODE_VERSION?.trim()
+  // Development runs may inherit a stale OPENCODE_VERSION from an earlier
+  // launcher; the repo-root VERSION is still the display source of truth.
+  if (import.meta.env.DEV) return root || stamped || pkg.version
+  return stamped || root || pkg.version
 }
 
 export async function initializeSentry(version: string) {

@@ -484,9 +484,24 @@ export const HRAZCODE_COPY = {
   "shell.about.version": "Version {{version}}",
   "shell.about.versionLabel": "Version",
   "shell.about.update": "Update",
+  "shell.about.changelog": "Changelog",
+  "shell.about.changelogOpen": "View changelog",
   "shell.about.website": "Website",
   "shell.about.consoleSignedOut": "Not signed in",
   "shell.about.consoleSignedIn": "Signed in as {{account}}",
+  "hrazcode.changelog.title": "Changelog",
+  "hrazcode.changelog.description": "What's new in HrazCode.",
+  "hrazcode.changelog.1_0_0.rebrand":
+    "Rebranded the desktop app and CLI as HrazCode under HrazHub/HrazCode, with a new icon and installer.",
+  "hrazcode.changelog.1_0_0.version":
+    "HrazCode v1.0.0 is now shown across the app, including Settings > About and the sidebar footer.",
+  "hrazcode.changelog.1_0_0.updates":
+    "Added in-app auto-updates for the desktop app and standalone CLI, with SHA-256 verification of every download.",
+  "hrazcode.changelog.1_0_0.network":
+    "Network settings switch egress between WARP (MASQUE or WireGuard), Tor, and Direct, with Reset & rotate for a fresh exit address.",
+  "hrazcode.changelog.1_0_0.icon":
+    "Fixed the Windows taskbar icon and app identity so the HrazCode icon replaces Electron's default in development and installed builds.",
+  "hrazcode.changelog.1_0_0.changelog": "Added this changelog to Settings > About.",
   "home.sessions.import.action": "Import",
   "home.sessions.import.title": "Import from OpenCode",
   "home.sessions.import.description":

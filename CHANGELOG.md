@@ -1,8 +1,21 @@
 # Changelog
 
-Release notes for OpenCode V2, newest first.
+Release notes for HrazCode and the OpenCode V2 base it builds on, newest first.
 
-## v2.3.0 — 2026-11-13
+## v1.0.0 — 2026-12-29
+
+### Highlights
+
+- **HrazCode rebrand**: the desktop app and CLI are now HrazCode, published from [HrazHub/HrazCode](https://github.com/HrazHub/HrazCode), with a new app icon and installer.
+- **Visible version**: HrazCode v1.0.0 is shown in Settings > About and the sidebar footer.
+- **Auto-updates**: the desktop app and standalone CLI check the HrazCode release feeds for updates and verify each download with SHA-256.
+- **Network egress**: switch between WARP (MASQUE or WireGuard), Tor, and Direct, with Reset & rotate for a fresh exit address.
+- **Windows taskbar icon**: the HrazCode icon replaces Electron's default in development and installed builds.
+- **In-app changelog**: this release history is available from Settings > About.
+
+## OpenCode V2
+
+### v2.3.0 — 2026-11-13
 
 ### Highlights
 

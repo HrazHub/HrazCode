@@ -10,6 +10,7 @@ import { HrazcodeUpdateAction } from "@/hrazcode-shell"
 import { HrazcodeConsoleAccount } from "@/hrazcode-console-account"
 import { useSettingsSurface } from "@/settings/surface"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
+import DialogChangelog from "./changelog/dialog"
 import legal from "./legal.svg"
 import anomalyBrush from "./anomaly-brush.svg"
 import { AnimatedWordmark } from "./animated-wordmark"
@@ -54,9 +55,12 @@ export function SettingsAbout(props: { active: boolean }) {
   const servers = useServers()
   const validVersion = (value: string | undefined) =>
     value && value.length > 0 && !value.startsWith("0.0.0") ? value : undefined
-  const version = () =>
-    validVersion(bridgeVersion()) ?? validVersion(platform.version) ?? language.t("settings.about.devVersion")
-  const versionLabel = () => language.t("settings.about.version", { version: version() })
+  const rawVersion = () => validVersion(platform.version) ?? validVersion(bridgeVersion())
+  const displayVersion = () => {
+    const value = rawVersion()
+    return value ? language.t("hrazcode.version.label", { version: value }) : language.t("settings.about.devVersion")
+  }
+  const versionLabel = () => language.t("settings.about.version", { version: displayVersion() })
   let copyTimer: ReturnType<typeof setTimeout> | undefined
 
   const accountServer = createMemo(() => {
@@ -175,7 +179,7 @@ export function SettingsAbout(props: { active: boolean }) {
             >
               <span>
                 {language.rich("settings.about.version", {
-                  version: <bdi dir="ltr">{version()}</bdi>,
+                  version: <bdi dir="ltr">{displayVersion()}</bdi>,
                 })}
               </span>
             </button>
@@ -189,7 +193,20 @@ export function SettingsAbout(props: { active: boolean }) {
         <dl class="settings-about-hrazcode-rows">
           <div class="settings-about-hrazcode-row">
             <dt>{language.t("shell.about.versionLabel")}</dt>
-            <dd data-slot="about-version">{version()}</dd>
+            <dd data-slot="about-version">{displayVersion()}</dd>
+          </div>
+          <div class="settings-about-hrazcode-row">
+            <dt>{language.t("shell.about.changelog")}</dt>
+            <dd>
+              <button
+                type="button"
+                class="settings-about-link"
+                data-action="about-changelog"
+                onClick={() => void dialog.show(() => <DialogChangelog />)}
+              >
+                {language.t("shell.about.changelogOpen")}
+              </button>
+            </dd>
           </div>
           <div class="settings-about-hrazcode-row">
             <dt>{language.t("shell.about.update")}</dt>

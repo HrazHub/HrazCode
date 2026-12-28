@@ -270,7 +270,14 @@ story("shows the display version in Settings About", async ({ mount, page }) => 
   )
 
   await expect(page.getByTestId("settings-screen")).toBeVisible()
-  await expect(page.locator('[data-slot="about-version"]')).toHaveText("1.0.2")
+  await expect(page.locator('[data-slot="about-version"]')).toHaveText("v1.0.2")
+  await expect(page.locator(".settings-about-version")).toContainText("Version v1.0.2")
+
+  await page.locator('[data-action="about-changelog"]').click()
+  const changelog = page.locator('[data-slot="changelog-entry"]')
+  await expect(changelog).toBeVisible()
+  await expect(changelog).toContainText("v1.0.0")
+  await expect(changelog).toContainText("Rebranded the desktop app and CLI as HrazCode")
 })
 
 story("keeps the titlebar brand and actions from overlapping at 1024px and 200% zoom", async ({ mount, page }) => {
