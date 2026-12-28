@@ -10,6 +10,7 @@ import { WINDOW_IDS_KEY } from "../storage/keys"
 import { windowDataFile } from "../../shared/ipc-transport"
 import { isQuitting, type State } from "../lifecycle/machine"
 import { windowArguments } from "./bootstrap"
+import { applyAppDetails } from "./defaults"
 import {
   getBackgroundColor,
   getPinchZoomEnabled,
@@ -149,8 +150,9 @@ export const mainWindows = Effect.fn("Window.make")(function* (input: {
         },
       })
 
-    // The early window was secured and loaded when it was created.
+    // The early window was secured, loaded, and given its Windows app details when it was created.
     if (!early) {
+      if (typeof appearance.icon === "string") applyAppDetails(win, appearance.icon)
       allowRendererPermissions(win)
       wireNavigationPolicy(win, (url) => runFork(openExternalURL(url)))
       wireRendererHeaders(win)

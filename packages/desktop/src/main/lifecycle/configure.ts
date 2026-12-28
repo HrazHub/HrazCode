@@ -89,7 +89,7 @@ function ensureWindowsDevShortcut() {
     const appPath = app.getAppPath()
     const programs = path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs")
     mkdirSync(programs, { recursive: true })
-    shell.writeShortcutLink(path.join(programs, "HrazCode Dev.lnk"), "replace", {
+    shell.writeShortcutLink(path.join(programs, "HrazCode Dev.lnk"), "create", {
       target: process.execPath,
       cwd: appPath,
       args: `"${appPath}"`,

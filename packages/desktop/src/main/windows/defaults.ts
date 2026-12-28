@@ -1,6 +1,7 @@
 import { desktopZoomLevels } from "@opencode/app/desktop-menu"
-import { nativeTheme, type BrowserWindowConstructorOptions } from "electron"
+import { app, nativeTheme, type BrowserWindow, type BrowserWindowConstructorOptions } from "electron"
 import { Predicate } from "effect"
+import { APP_ID, APP_NAME } from "../constants"
 import { BACKGROUND_COLOR_KEY, ZOOM_LEVEL_KEY } from "../storage/keys"
 import { getStore } from "../storage/store"
 
@@ -15,6 +16,26 @@ const DEFAULT_LIGHT_BACKGROUND = "#f8f7f3"
 
 export function tone() {
   return nativeTheme.shouldUseDarkColors ? "dark" : "light"
+}
+
+// Windows resolves the taskbar button icon and label through the window's
+// AppUserModel properties before falling back to a Start Menu shortcut, so the
+// running window carries the HrazCode icon even if the shortcut cache is stale
+// or another shortcut shares the same AUMID. Packaged builds use the installed
+// executable as the relaunch target; unpackaged runs relaunch Electron on the
+// desktop app directory.
+export function applyAppDetails(win: BrowserWindow, icon: string) {
+  if (process.platform !== "win32") return
+
+  const command = app.isPackaged ? `"${process.execPath}"` : `"${process.execPath}" "${app.getAppPath()}"`
+
+  win.setAppDetails({
+    appId: APP_ID,
+    appIconPath: icon,
+    appIconIndex: 0,
+    relaunchCommand: command,
+    relaunchDisplayName: APP_NAME,
+  })
 }
 
 // The colour the renderer reported on its last run, or the default kit's for the system tone, so

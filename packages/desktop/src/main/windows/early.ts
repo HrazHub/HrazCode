@@ -9,7 +9,7 @@ import { devToolsEnabled } from "../service/shield"
 import { windowArguments } from "./bootstrap"
 import { WINDOW_IDS_KEY } from "../storage/keys"
 import { getStore } from "../storage/store"
-import { platformFrame, storedBackgroundColor, storedZoomLevel, tone } from "./defaults"
+import { applyAppDetails, platformFrame, storedBackgroundColor, storedZoomLevel, tone } from "./defaults"
 import {
   initialEarlyWindowState,
   isEarlyWindowClosed,
@@ -112,6 +112,7 @@ export function createEarlyWindow() {
   const state = resolveWindowState(readWindowState(file), { width: 1280, height: 800 }, displays)
   const zoom = storedZoomLevel()
   const icons = app.isPackaged ? path.join(process.resourcesPath, "icons") : path.join(root, "../../resources/icons")
+  const icon = path.join(icons, `icon.${process.platform === "win32" ? "ico" : "png"}`)
 
   // On Windows, maximize() on a hidden window shows it with SW_SHOWMAXIMIZED, so it never paints at
   // its normal bounds first. macOS does not reliably enter fullscreen while hidden, so it shows first.
@@ -125,7 +126,7 @@ export function createEarlyWindow() {
     show: !deferReveal,
     autoHideMenuBar: true,
     title: "HrazCode",
-    icon: path.join(icons, `icon.${process.platform === "win32" ? "ico" : "png"}`),
+    icon,
     // The first window is adopted by the full window manager and starts on
     // the opaque stored base, matching windowAppearance().
     transparent: false,
@@ -145,6 +146,8 @@ export function createEarlyWindow() {
   })
 
   manageWindowState(win, file, state, displays)
+
+  applyAppDetails(win, icon)
 
   if (deferReveal) win.show()
 
