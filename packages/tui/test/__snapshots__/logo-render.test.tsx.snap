@@ -1,0 +1,21 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`renders HRAZCODE with a one-column gap at width 44 1`] = `
+"█  █ ███   ██  ████  ███  ██  ███  ████
+█  █ █  █ █  █   ██ █    █  █ █  █ █
+████ ███  ████ ██   █    █  █ █  █ ███
+█  █ █  █ █  █ ████  ███  ██  ███  ████"
+`;
+
+exports[`renders HRAZCODE with a one-column gap at width 80 1`] = `
+"█  █ ███   ██  ████  ███  ██  ███  ████
+█  █ █  █ █  █   ██ █    █  █ █  █ █
+████ ███  ████ ██   █    █  █ █  █ ███
+█  █ █  █ █  █ ████  ███  ██  ███  ████"
+`;
+
+exports[`renders the compact H at width 20 1`] = `
+"█  █
+████
+█  █"
+`;

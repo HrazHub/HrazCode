@@ -1,0 +1,179 @@
+/* HrazCode brand themes.
+ *
+ * Six curated kits: graphite (default), slate, espresso, paper, porcelain, mist.
+ * The runtime writes --kit-* variables on :root; these rules provide the same
+ * fallback palette before JavaScript runs (and for the boot preload).
+ * Every vendor token maps to a --kit-* token once, below.
+ */
+
+@layer theme {
+  :root {
+    color-scheme: dark;
+    --kit-bg-base: oklch(0.18 0.005 260);
+    --kit-accent: oklch(0.78 0.03 250);
+    --kit-toward: oklch(0.98 0.005 260);
+    --kit-text: oklch(0.95 0.005 260);
+    --kit-text-mix: 36%;
+    --kit-on-accent: oklch(0.16 0.01 260);
+    --kit-bg-subtle: color-mix(in oklch, var(--kit-bg-base) 96%, var(--kit-toward));
+    --kit-bg-layer-01: color-mix(in oklch, var(--kit-bg-base) 93%, var(--kit-toward));
+    --kit-bg-layer-02: color-mix(in oklch, var(--kit-bg-base) 89%, var(--kit-toward));
+    --kit-bg-layer-03: color-mix(in oklch, var(--kit-bg-base) 85%, var(--kit-toward));
+    --kit-accent-hover: color-mix(in oklch, var(--kit-accent) 88%, white);
+    --kit-text-base: var(--kit-text);
+    --kit-text-muted: color-mix(in oklch, var(--kit-text) 72%, var(--kit-bg-base));
+    --kit-text-faint: color-mix(in oklch, var(--kit-text) var(--kit-text-mix), var(--kit-bg-base));
+    --kit-border-base: color-mix(in oklch, var(--kit-bg-base) 84%, var(--kit-toward));
+    --kit-border-strong: color-mix(in oklch, var(--kit-bg-base) 66%, var(--kit-toward));
+    --kit-danger: oklch(0.72 0.16 25);
+    --kit-warn: oklch(0.8 0.12 85);
+    --kit-success: oklch(0.75 0.12 150);
+    --kit-radius-sm: 8px;
+    --kit-radius-md: 12px;
+    --kit-radius-lg: 16px;
+  }
+
+  :root[data-hraz-theme="slate"] {
+    color-scheme: dark;
+    --kit-bg-base: oklch(0.19 0.02 250);
+    --kit-accent: oklch(0.75 0.12 240);
+  }
+
+  :root[data-hraz-theme="espresso"] {
+    color-scheme: dark;
+    --kit-bg-base: oklch(0.19 0.015 60);
+    --kit-accent: oklch(0.78 0.09 65);
+  }
+
+  :root[data-hraz-theme="paper"] {
+    color-scheme: light;
+    --kit-bg-base: oklch(0.975 0.005 90);
+    --kit-accent: oklch(0.32 0.01 260);
+    --kit-toward: oklch(0.2 0.01 260);
+    --kit-text: oklch(0.22 0.01 260);
+    --kit-text-mix: 34%;
+    --kit-on-accent: oklch(0.98 0.005 260);
+    --kit-accent-hover: color-mix(in oklch, var(--kit-accent) 88%, black);
+    --kit-danger: oklch(0.48 0.17 25);
+    --kit-warn: oklch(0.48 0.12 75);
+    --kit-success: oklch(0.44 0.11 150);
+  }
+
+  :root[data-hraz-theme="porcelain"] {
+    color-scheme: light;
+    --kit-bg-base: oklch(0.98 0.008 80);
+    --kit-accent: oklch(0.52 0.12 35);
+    --kit-toward: oklch(0.2 0.01 260);
+    --kit-text: oklch(0.22 0.01 260);
+    --kit-text-mix: 34%;
+    --kit-on-accent: oklch(0.98 0.005 260);
+    --kit-accent-hover: color-mix(in oklch, var(--kit-accent) 88%, black);
+    --kit-danger: oklch(0.48 0.17 25);
+    --kit-warn: oklch(0.48 0.12 75);
+    --kit-success: oklch(0.44 0.11 150);
+  }
+
+  :root[data-hraz-theme="mist"] {
+    color-scheme: light;
+    --kit-bg-base: oklch(0.975 0.008 240);
+    --kit-accent: oklch(0.5 0.1 245);
+    --kit-toward: oklch(0.2 0.01 260);
+    --kit-text: oklch(0.22 0.01 260);
+    --kit-text-mix: 34%;
+    --kit-on-accent: oklch(0.98 0.005 260);
+    --kit-accent-hover: color-mix(in oklch, var(--kit-accent) 88%, black);
+    --kit-danger: oklch(0.48 0.17 25);
+    --kit-warn: oklch(0.48 0.12 75);
+    --kit-success: oklch(0.44 0.11 150);
+  }
+
+  :root {
+    /* v2 background surfaces */
+    --v2-background-bg-base: var(--kit-bg-base);
+    --v2-background-bg-subtle: var(--kit-bg-subtle);
+    --v2-background-bg-deep: var(--kit-bg-base);
+    --v2-background-bg-layer-01: var(--kit-bg-layer-01);
+    --v2-background-bg-layer-02: var(--kit-bg-layer-02);
+    --v2-background-bg-layer-03: var(--kit-bg-layer-03);
+    --v2-background-bg-layer-04: var(--kit-bg-layer-03);
+    --v2-background-bg-contrast: var(--kit-text-base);
+    --v2-background-bg-inverse: var(--kit-text-base);
+    --v2-background-bg-accent: var(--kit-accent);
+    --v2-background-bg-button-neutral: var(--kit-bg-layer-01);
+    --v2-background-bg-icon-button-contrast: var(--kit-bg-layer-02);
+    --v2-background-bg-code-path: var(--kit-bg-layer-01);
+
+    --color-v2-background-bg-base: var(--kit-bg-base);
+    --color-v2-background-bg-deep: var(--kit-bg-base);
+    --color-v2-background-bg-layer-01: var(--kit-bg-layer-01);
+    --color-v2-background-bg-layer-02: var(--kit-bg-layer-02);
+    --color-v2-background-bg-layer-03: var(--kit-bg-layer-03);
+    --color-v2-background-bg-layer-04: var(--kit-bg-layer-03);
+    --color-v2-background-bg-accent: var(--kit-accent);
+    --color-v2-background-bg-inverse: var(--kit-text-base);
+
+    /* session-ui namespace */
+    --background-base: var(--kit-bg-base);
+    --background-weak: var(--kit-bg-subtle);
+    --background-strong: var(--kit-bg-layer-01);
+    --background-stronger: var(--kit-bg-layer-02);
+    --color-background-base: var(--kit-bg-base);
+    --color-background-stronger: var(--kit-bg-layer-02);
+
+    /* Text */
+    --v2-text-text-base: var(--kit-text-base);
+    --v2-text-text-muted: var(--kit-text-muted);
+    --v2-text-text-faint: var(--kit-text-faint);
+    --v2-text-text-contrast: var(--kit-on-accent);
+    --v2-text-text-success: var(--kit-success);
+    --v2-text-text-danger: var(--kit-danger);
+
+    /* Borders */
+    --v2-border-border-muted: var(--kit-border-base);
+    --v2-border-border-base: var(--kit-border-base);
+    --v2-border-border-strong: var(--kit-border-strong);
+    --v2-border-border-focus: var(--kit-accent);
+
+    /* Overlays */
+    --v2-overlay-simple-overlay-hover: color-mix(in oklch, var(--kit-accent) 8%, transparent);
+    --v2-overlay-simple-overlay-pressed: color-mix(in oklch, var(--kit-accent) 14%, transparent);
+    --v2-overlay-simple-overlay-contrast-hover: color-mix(in oklch, var(--kit-accent) 16%, transparent);
+    --v2-overlay-simple-overlay-contrast-pressed: color-mix(in oklch, var(--kit-accent) 24%, transparent);
+    --v2-overlay-simple-overlay-scrim: color-mix(in oklch, var(--kit-bg-base) 55%, transparent);
+
+    /* State backgrounds */
+    --v2-state-bg-info: color-mix(in oklch, var(--kit-accent) 18%, transparent);
+    --v2-state-fg-info: var(--kit-accent);
+    --v2-state-bg-danger: color-mix(in oklch, var(--kit-danger) 14%, transparent);
+    --v2-state-fg-danger: var(--kit-danger);
+
+    --v2-accent: var(--kit-accent);
+    --v2-accent-hover: var(--kit-accent-hover);
+    --v2-accent-pressed: var(--kit-accent);
+  }
+
+  html,
+  body {
+    background-color: var(--kit-bg-base);
+    color: var(--kit-text-base);
+    scrollbar-color: color-mix(in oklch, var(--kit-accent) 28%, transparent) transparent;
+  }
+
+  /* Solid base, plus one very low-contrast radial wash from the top-left in dark themes. */
+  body {
+    background-image: radial-gradient(
+      1100px 760px at 0% 0%,
+      color-mix(in oklch, var(--kit-accent) 3%, transparent),
+      transparent 62%
+    );
+  }
+
+  :root[data-hraz-appearance="light"] body {
+    background-image: none;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--kit-accent) 35%, transparent);
+    color: var(--v2-text-text-base);
+  }
+}

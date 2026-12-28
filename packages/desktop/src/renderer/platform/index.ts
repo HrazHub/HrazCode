@@ -1,0 +1,90 @@
+import type { Platform } from "@opencode/app/desktop"
+import type { ElectronAPI } from "../api-types"
+import { setPinchZoomEnabled, setZoomLevel, webviewZoom, zoomLevel } from "../window/zoom"
+import { windowFullscreen } from "../window/fullscreen"
+import { DragCancelEvent } from "../../shared/ipc-transport"
+import { createPluginBridge } from "../plugins"
+import { createDesktopFiles } from "./files"
+import { createDesktopMenuAction } from "./menu"
+import { createDesktopNotify } from "./notifications"
+import { createDesktopStorage } from "./storage"
+
+export type DesktopWindowState = {
+  id: string
+  version: string
+}
+
+export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWindowState): Platform {
+  const os = desktopOS()
+
+  return {
+    platform: "desktop",
+    os,
+    version: windowState.version,
+    windowID: windowState.id,
+    ...createDesktopFiles(api, os),
+    ...createDesktopStorage(api),
+    exportDebugLogs: () => api.exportDebugLogs(),
+    setForceFocus: (enabled) => api.setForceFocus(enabled),
+    recordFatalRendererError: (error) => api.recordFatalRendererError(error),
+    opencodeImport: {
+      list: () => api.listOpenCodeSessions(),
+      prepare: (input) => api.prepareOpenCodeSession(input),
+      page: (input) => api.readOpenCodeSessionPage(input),
+      release: (token) => api.releaseOpenCodeSession(token),
+    },
+    restart: async () => api.relaunch(),
+    notify: createDesktopNotify(api),
+    fetch: (input, init) => {
+      if (input instanceof Request) return fetch(input)
+
+      return fetch(input, init)
+    },
+    webviewZoom,
+    zoomLevel,
+    setZoomLevel,
+    windowFullscreen,
+    requestMicrophone: () => api.requestMicrophone(),
+    setVoiceCallActive: (active) => api.setVoiceCallActive(active),
+    setTrafficLightsPosition: (position) => api.setTrafficLightsPosition(position),
+    getPinchZoomEnabled: () => api.getPinchZoomEnabled(),
+    setPinchZoomEnabled,
+    getSpellcheckEnabled: () => api.getSpellcheckEnabled(),
+    setSpellcheckEnabled: (enabled) => api.setSpellcheckEnabled(enabled),
+    onDragCancel: (callback) => {
+      window.addEventListener(DragCancelEvent, callback)
+
+      return () => window.removeEventListener(DragCancelEvent, callback)
+    },
+    runDesktopMenuAction: createDesktopMenuAction(api),
+    checkAppExists: async (appName) => {
+      return api.checkAppExists(appName)
+    },
+    egressProxy: {
+      get: () => window.electron.hrazcode.egressProxyStatus(),
+      onChange: (callback) => window.electron.hrazcode.onEgressProxy(callback),
+      retry: () => window.electron.hrazcode.egressProxyRetry(),
+    },
+    hrazcode: {
+      updateStatus: () => window.electron.hrazcode.updateStatus(),
+      installUpdate: () => window.electron.hrazcode.installUpdate(),
+      confirmUpdate: (info) => window.electron.hrazcode.confirmUpdate(info),
+      onUpdateReady: (callback) => window.electron.hrazcode.onUpdateReady(callback),
+      openWebsite: () => window.electron.hrazcode.openWebsite(),
+      appVersion: () => window.electron.hrazcode.appVersion(),
+    },
+    openExternal: (url) => api.openExternal(url),
+    openBrowser: (url) => api.openBrowser(url),
+    plugins: createPluginBridge(),
+  }
+}
+
+function desktopOS() {
+  if (navigator.userAgent.includes("Mac")) return "macos"
+
+  if (navigator.userAgent.includes("Windows")) return "windows"
+
+  if (navigator.userAgent.includes("Linux")) return "linux"
+
+  return undefined
+}

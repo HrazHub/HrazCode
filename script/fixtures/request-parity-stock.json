@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "scenario": {
+    "prompt": "Reply with the single word: parity.",
+    "systemPrompt": "You are the HrazCode request-parity harness.",
+    "model": {
+      "providerID": "opencode",
+      "id": "big-pickle"
+    },
+    "sessionID": "ses_parity_fixed_session_id"
+  },
+  "allowlistedIdentityHeaders": [
+    "user-agent",
+    "x-opencode-client"
+  ],
+  "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "query": "",
+    "headers": {
+      "content-type": "application/json",
+      "x-opencode-project": "global",
+      "x-opencode-session": "ses_parity_fixed_session_id",
+      "x-opencode-session-id": "ses_parity_fixed_session_id",
+      "x-session-affinity": "ses_parity_fixed_session_id",
+      "x-session-id": "ses_parity_fixed_session_id"
+    },
+    "identityHeaders": {
+      "user-agent": "opencode/stable/2.3.0/cli",
+      "x-opencode-client": "cli"
+    },
+    "body": {
+      "max_completion_tokens": 32000,
+      "messages": [
+        {
+          "content": "You are the HrazCode request-parity harness.",
+          "role": "system"
+        },
+        {
+          "content": "Reply with the single word: parity.",
+          "role": "user"
+        }
+      ],
+      "model": "big-pickle",
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      }
+    }
+  }
+}
