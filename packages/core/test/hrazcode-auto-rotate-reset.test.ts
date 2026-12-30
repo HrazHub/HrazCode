@@ -179,6 +179,21 @@ function warpReady(exitIp = "203.0.113.5") {
   state.setEgressSnapshot({ mode: "warp", phase: "ready", exitIp })
 }
 
+function rotateToFreshIps(start = 5) {
+  let last = start
+  rotateWarpOverride = async (options: any) => {
+    last += 1
+    const ip = `203.0.113.${last}`
+    return {
+      status: "rotated",
+      ip_before: options?.ipBefore ?? null,
+      ip_after: ip,
+      steps: ["register fresh wgcf identity"],
+      tunnel: { ...rotatedTunnel, exitIp: ip },
+    }
+  }
+}
+
 const QUOTA = '{"error":"FreeUsageLimitError"}'
 
 const FAST_RESET = {
@@ -323,7 +338,7 @@ describe("autoReset on opencode.ai free-pool refusal", () => {
       process.env.HRAZCODE_WARP_PROTOCOL = "wireguard"
       state.setEgressSnapshot({ mode: "warp", phase: "failed", exitIp: "203.0.113.5" })
     }],
-  ])("with %s does a counters-only reset and still prompts continue", async (_name, arrange) => {
+  ])("with %s does a counters-only reset and does not prompt continue", async (_name, arrange) => {
     arrange()
     sessions.set("ses_chat", {})
     rotateWarpOverride = async () => {
@@ -331,9 +346,10 @@ describe("autoReset on opencode.ai free-pool refusal", () => {
     }
 
     await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
-    await waitFor(() => promptCalls.length === 1, "auto reset prompt")
+    await waitFor(() => dbRuns.length === 2, "auto reset counters")
+    await sleep(40)
 
-    expect(promptCalls).toEqual([{ sessionID: "ses_chat", text: "continue" }])
+    expect(promptCalls).toHaveLength(0)
     expect(dbRuns).toHaveLength(2)
     expect(dbRuns[0]).toContain("UPDATE session_v2")
     expect(dbRuns[1]).toContain("DELETE FROM event")
@@ -342,7 +358,23 @@ describe("autoReset on opencode.ai free-pool refusal", () => {
     expect(rotation.rotationTimestamps()).toHaveLength(0)
   })
 
-  test("rotation respects the shared hourly cap and still prompts continue", async () => {
+  test("repeated limits with rotation skipped never prompt continue", async () => {
+    process.env.HRAZCODE_EGRESS = "direct"
+    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    sessions.set("ses_chat", {})
+
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
+    await waitFor(() => dbRuns.length === 2, "first counters-only reset")
+    await sleep(20)
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
+    await waitFor(() => dbRuns.length === 4, "second counters-only reset")
+    await sleep(40)
+
+    expect(promptCalls).toHaveLength(0)
+    expect(rotateWarpCalls).toBe(0)
+  })
+
+  test("rotation respects the shared hourly cap and does not prompt continue", async () => {
     warpReady()
     process.env.HRAZCODE_AUTO_ROTATE_MAX_PER_HOUR = "1"
     const rotationsFile = path.join(root, "opencode", "hrazcode", "egress", "rotations.json")
@@ -351,9 +383,13 @@ describe("autoReset on opencode.ai free-pool refusal", () => {
     sessions.set("ses_chat", {})
 
     await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
-    await waitFor(() => promptCalls.length === 1, "auto reset prompt")
+    await waitFor(
+      () => state.getEgressSnapshot().history?.[0]?.step === "rate-limit",
+      "rate-limited rotation",
+    )
+    await sleep(40)
 
-    expect(promptCalls).toEqual([{ sessionID: "ses_chat", text: "continue" }])
+    expect(promptCalls).toHaveLength(0)
     expect(dbRuns).toHaveLength(2)
     expect(rotateWarpCalls).toBe(0)
     expect(history.isBurnedIp("203.0.113.5")).toBe(true)
@@ -368,6 +404,29 @@ describe("autoReset on opencode.ai free-pool refusal", () => {
       step: "rate-limit",
     })
     expect(state.getEgressSnapshot()).toMatchObject({ mode: "warp", phase: "ready", exitIp: "203.0.113.5" })
+  })
+
+  test.each([
+    ["failed tunnel rotation", { status: "failed", step: "start", error: "tunnel did not start" }],
+    ["registration backoff", { status: "failed", step: "register", error: "backoff", retryAfterMs: 60_000 }],
+  ])("does not prompt continue after %s", async (_name, failure) => {
+    warpReady()
+    sessions.set("ses_chat", {})
+    rotateWarpOverride = async (options: any) => ({
+      ...failure,
+      mode: "warp",
+      ip_before: options?.ipBefore ?? null,
+      ip_after: null,
+      steps: [],
+    })
+
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
+    await waitFor(() => state.getEgressSnapshot().lastRotation?.status === "failed", "failed rotation")
+    await sleep(40)
+
+    expect(promptCalls).toHaveLength(0)
+    expect(dbRuns).toHaveLength(2)
+    expect(rotateWarpCalls).toBe(1)
   })
 
   test("rotates again when the probe still sees the limit, then stops once the new IP answers ok", async () => {
@@ -402,7 +461,7 @@ describe("autoReset on opencode.ai free-pool refusal", () => {
     expect(rotation.rotationTimestamps()).toHaveLength(2)
   })
 
-  test("stops after the max rotation attempts if the limit never clears and still prompts continue", async () => {
+  test("stops after the max rotation attempts if the limit never clears without prompting continue", async () => {
     warpReady()
     sessions.set("ses_chat", {})
     plugin._resetAutoRotateForTests({ timing: { ...FAST_RESET, autoRotateMaxAttempts: 3 } })
@@ -421,13 +480,13 @@ describe("autoReset on opencode.ai free-pool refusal", () => {
     }
 
     await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
-    await waitFor(() => promptCalls.length === 1, "prompt after max rotation attempts")
-    await sleep(20)
+    await waitFor(() => probeRemoved.length === 2 && history.isBurnedIp("203.0.113.11"), "limit loop exhausted")
+    await sleep(40)
 
     expect(rotateWarpCalls).toBe(3)
     expect(probeCreated).toHaveLength(3)
     expect(probeRemoved).toEqual(["ses_probe_1", "ses_probe_2"])
-    expect(promptCalls).toEqual([{ sessionID: "ses_chat", text: "continue" }])
+    expect(promptCalls).toHaveLength(0)
     expect(history.isBurnedIp("203.0.113.11")).toBe(true)
     expect(state.getEgressSnapshot()).toMatchObject({ mode: "warp", phase: "ready", exitIp: "203.0.113.11" })
     expect(rotation.rotationTimestamps()).toHaveLength(3)
@@ -540,8 +599,7 @@ describe("autoReset on opencode.ai free-pool refusal", () => {
 
 describe("autoReset participants", () => {
   test("prompts the triggering session plus active roots, resolving children and skipping probes/missing/cycles", async () => {
-    process.env.HRAZCODE_EGRESS = "direct"
-    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    warpReady()
     sessions.set("ses_chat", {})
     sessions.set("ses_root2", {})
     sessions.set("ses_child", { parentID: "ses_root2" })
@@ -576,8 +634,7 @@ describe("autoReset participants", () => {
   })
 
   test("a child session that triggered the limit is prompted itself", async () => {
-    process.env.HRAZCODE_EGRESS = "direct"
-    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    warpReady()
     sessions.set("ses_sub", { parentID: "ses_root9" })
     sessions.set("ses_root9", {})
 
@@ -589,8 +646,7 @@ describe("autoReset participants", () => {
   })
 
   test("waits for the triggering session to leave the active set and includes roots that became active", async () => {
-    process.env.HRAZCODE_EGRESS = "direct"
-    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    warpReady()
     plugin._resetAutoRotateForTests({
       timing: { ...FAST_RESET, autoSettleWaitMs: 400, autoSettlePollMs: 10 },
     })
@@ -617,8 +673,7 @@ describe("autoReset participants", () => {
   })
 
   test("bounds the settle wait when the triggering session never leaves the active set", async () => {
-    process.env.HRAZCODE_EGRESS = "direct"
-    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    warpReady()
     plugin._resetAutoRotateForTests({
       timing: { ...FAST_RESET, autoSettleWaitMs: 120, autoSettlePollMs: 10 },
     })
@@ -644,8 +699,7 @@ describe("autoReset participants", () => {
   })
 
   test("caps the number of prompted participants", async () => {
-    process.env.HRAZCODE_EGRESS = "direct"
-    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    warpReady()
     plugin._resetAutoRotateForTests({ timing: { ...FAST_RESET, autoParticipantCap: 3 } })
     await Effect.runPromise(
       Effect.scoped(plugin.Plugin.effect(fakeContext as never)).pipe(
@@ -666,8 +720,7 @@ describe("autoReset participants", () => {
   })
 
   test("one failing prompt does not stop the other prompts or the reset", async () => {
-    process.env.HRAZCODE_EGRESS = "direct"
-    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    warpReady()
     sessions.set("ses_chat", {})
     sessions.set("ses_root2", {})
     activeSessions = new Set(["ses_root2"])
@@ -684,9 +737,8 @@ describe("autoReset participants", () => {
     expect(dbRuns).toHaveLength(2)
   })
 
-  test("a failed local reset is logged and the sessions are still prompted", async () => {
-    process.env.HRAZCODE_EGRESS = "direct"
-    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+  test("a failed local reset is logged and a successful rotation still prompts", async () => {
+    warpReady()
     sessions.set("ses_chat", {})
     dbFail = true
 
@@ -695,13 +747,14 @@ describe("autoReset participants", () => {
 
     expect(promptCalls).toEqual([{ sessionID: "ses_chat", text: "continue" }])
     expect(dbRuns).toHaveLength(0)
+    expect(rotateWarpCalls).toBe(1)
   })
 })
 
 describe("autoReset loop guards", () => {
   test("sends another continue when a limit repeats after the previous prompt", async () => {
-    process.env.HRAZCODE_EGRESS = "direct"
-    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    warpReady()
+    rotateToFreshIps()
     sessions.set("ses_chat", {})
 
     await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
@@ -721,8 +774,8 @@ describe("autoReset loop guards", () => {
   })
 
   test("a trigger during an in-flight wave is drained by one follow-up pass after the wave cooldown", async () => {
-    process.env.HRAZCODE_EGRESS = "direct"
-    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    warpReady()
+    rotateToFreshIps()
     plugin._resetAutoRotateForTests({ timing: { ...FAST_RESET, autoWaveCooldownMs: 90 } })
     await Effect.runPromise(
       Effect.scoped(plugin.Plugin.effect(fakeContext as never)).pipe(
@@ -770,8 +823,8 @@ describe("autoReset loop guards", () => {
   })
 
   test("the rolling window cap stops further waves", async () => {
-    process.env.HRAZCODE_EGRESS = "direct"
-    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    warpReady()
+    rotateToFreshIps()
     plugin._resetAutoRotateForTests({ timing: { ...FAST_RESET, autoMaxWavesPerWindow: 2 } })
     await Effect.runPromise(
       Effect.scoped(plugin.Plugin.effect(fakeContext as never)).pipe(

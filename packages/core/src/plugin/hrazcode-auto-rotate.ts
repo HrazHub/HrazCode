@@ -1918,13 +1918,18 @@ async function autoResetRotateUntilClear(
     }
     const ip = outcome.ip_after ?? getEgressSnapshot().exitIp ?? ""
     const identity = canonicalEgressIdentity(ip)
-    if (identity && (seen.has(identity) || isBurnedIp(identity))) {
+    if (!identity) {
+      // Without a new exit address there is nothing verified to continue on.
+      probe = "failed"
+      return { egress, probe, rounds }
+    }
+    if (seen.has(identity) || isBurnedIp(identity)) {
       probe = "limit"
       if (rounds >= maxAttempts) return { egress, probe, rounds }
       if (!(await waitRetry())) return { egress, probe, rounds, stopped: true }
       continue
     }
-    if (identity) seen.add(identity)
+    seen.add(identity)
     const result = await probeState(ctx, model, state.generation, ip)
     if (gen !== autoState.generation) return { egress, probe: result.state, rounds, stopped: true }
     if (result.state === "stopped") return { egress, probe: "stopped", rounds, stopped: true }
@@ -1945,6 +1950,31 @@ async function autoResetRotateUntilClear(
   return { egress, probe, rounds }
 }
 
+type AutoResetPromptDecision = {
+  readonly prompt: boolean
+  readonly reason: string
+}
+
+/**
+ * A wave only sends "continue" when rotation actually moved the session to a
+ * fresh exit and the probe did not see the limit there. Prompting after a
+ * failed, rate-limited, skipped or still-limited rotation would retry into the
+ * same uncompensated limit, trigger another wave, and repeat indefinitely.
+ */
+function autoResetPromptDecision(
+  rotate: boolean,
+  egress: RotationOutcome | undefined,
+  probe: ProbeState | undefined,
+): AutoResetPromptDecision {
+  if (!rotate) return { prompt: false, reason: "rotation-skipped" }
+  if (!egress) return { prompt: false, reason: "rotation-missing" }
+  if (egress.status === "failed") return { prompt: false, reason: `rotation-failed:${egress.step ?? "unknown"}` }
+  if (egress.status === "same_ip") return { prompt: false, reason: "rotation-same-ip" }
+  if (probe === "ok") return { prompt: true, reason: "probe-ok" }
+  if (probe === "unknown") return { prompt: true, reason: "probe-unknown" }
+  return { prompt: false, reason: `probe-${probe ?? "none"}` }
+}
+
 async function runAutoResetPass(
   ctx: ProbeContext,
   services: AutoResetServices,
@@ -1962,8 +1992,8 @@ async function runAutoResetPass(
     const result = await Effect.runPromise(autoResetReset(services))
     egress = result.egress
   } catch (error) {
-    // A failed local reset or rotation must not strand the sessions that hit
-    // the limit: log it and still send "continue" so they can retry.
+    // A failed local reset is logged; rotation (when eligible) and the
+    // prompt gate below still decide whether "continue" is safe to send.
     console.warn(`[hrazcode-auto-rotate] auto reset failed: ${String(error)}`)
   }
   if (gen !== autoState.generation) return
@@ -1977,13 +2007,21 @@ async function runAutoResetPass(
   }
 
   const triggerIDs = triggers.map((trigger) => trigger.sessionID)
+  const decision = autoResetPromptDecision(rotate, egress, probe)
+  const baseLog =
+    `[auto-reset] triggers=${triggerIDs.join(",")} rotate=${rotate ? mode : "none"} ` +
+    `egress=${egress?.status ?? "skipped"} probe=${probe ?? "none"} rounds=${rounds} ` +
+    `prompt=${decision.prompt ? "yes" : "no"} reason=${decision.reason}`
+  if (!decision.prompt) {
+    writeDiag(baseLog)
+    return
+  }
+
   const active = await waitForAutoResetSettle(services, gen, triggerIDs)
   if (gen !== autoState.generation) return
   const participants = await collectAutoResetParticipants(ctx, gen, triggers, active)
   if (gen !== autoState.generation) return
-  writeDiag(
-    `[auto-reset] triggers=${triggerIDs.join(",")} rotate=${rotate ? mode : "none"} egress=${egress?.status ?? "skipped"} probe=${probe ?? "none"} rounds=${rounds} participants=${participants.join(",") || "none"}`,
-  )
+  writeDiag(`${baseLog} participants=${participants.join(",") || "none"}`)
 
   for (const sessionID of participants) {
     if (gen !== autoState.generation) return
