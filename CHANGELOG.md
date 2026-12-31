@@ -6,10 +6,36 @@ Release notes for HrazCode and the OpenCode V2 base it builds on, newest first.
 
 ### Highlights
 
-- **Auto-reset that only continues the session that hit the limit**: When `opencode.ai` returns a free-usage limit, auto-reset resets local usage counters, rotates egress when a tunnel is active, and sends `"continue"` only to the session(s) that actually hit the limit. Other sessions that happen to be active are left alone, and a child session that hit the limit is prompted itself instead of its parent root.
+- **Auto-reset now continues only the session that hit the limit**: When `opencode.ai` returns a free-usage limit, auto-reset resets local usage counters, rotates egress when a tunnel is active, and sends `"continue"` only to the session(s) that actually hit the limit. Other active sessions are left alone, and a child session that hit the limit is prompted itself instead of its parent root.
 - **No more auto-reset retry loop**: A wave whose rotation failed, was rate-limited, was skipped, returned the same address, or stayed at the limit after rotation never sends `"continue"`. The chat keeps its original limit error and a later request can try again.
-- **Auto-reset activity**: Every completed wave is saved (up to 100 entries) with its trigger sessions, rotation mode, egress outcome, probe result, rounds, prompt decision and reason, prompted sessions, and any prompts that failed. View or clear it in **Settings > Network > Auto-reset activity**, with `hrazcode egress auto-reset [--limit N] [--json] [--clear]`, or in the redacted debug report (`autoResets`).
-- **Clearer copy**: Network settings, TUI HrazCode settings, and the network docs now describe the trigger-only prompting behavior.
+- **Auto-reset activity you can inspect**: Every completed wave is saved (up to 100 entries) with its trigger sessions, rotation mode, egress outcome, probe result, rounds, prompt decision and reason, prompted sessions, and any failed prompts. View or clear it in **Settings > Network > Auto-reset activity**, with `hrazcode egress auto-reset [--limit N] [--json] [--clear]`, or in the redacted debug report.
+- **New server API and CLI visibility**: Added auto-reset activity routes and a CLI command, and included the history in diagnostics reports and the Network settings page.
+
+### Auto-reset targeting
+
+- Auto-reset prompts only the triggering sessions instead of every active chat. Unrelated active sessions stay silent when another session hits the limit.
+- A child session that hit the limit is prompted itself; its parent root is no longer substituted.
+- The wave still waits up to 5 seconds for the triggering sessions to settle before prompting, skips probe sessions, missing sessions, and duplicates, and prompts at most 32 sessions per wave.
+- One failing prompt does not stop the remaining prompts or the local usage reset.
+- Removed the old active-root sweep and parent-walk resolution (`resolveAutoResetRoot`, `autoParentMaxDepth`, `AUTO_PARENT_MAX_DEPTH`).
+
+### Auto-reset safety gate
+
+- Added an explicit prompt decision (`autoResetPromptDecision`) that allows `"continue"` only after a successful fresh exit with probe result `ok` or an unverified-but-fresh `unknown`.
+- Waves with a skipped rotation, missing rotation result, failed rotation (including the failing step in the reason), `same_ip`, or a still-limited/failed/no probe record `prompt=no` and do not settle or prompt.
+- No-prompt waves keep the original limit error so the next request can try again without the wave feeding itself new waves.
+- Diagnostics now log `prompt=yes|no reason=...` and the prompted participants.
+
+### Auto-reset activity history
+
+- New persisted store at `<data>/auto-reset/history.json` (atomic writes, up to 100 entries, newest first).
+- Each entry records the trigger sessions, rotation mode, egress summary (status, IP before/after, step, error), probe result, rounds, prompt decision, reason, prompted participants, and failed prompt targets.
+- Entries are sanitized on read and write (deduplicated session lists, trimmed/truncated text, bounded list sizes) and survive corrupt or malformed files.
+- Added **Settings > Network > Auto-reset activity**: prompted/skipped status, localized outcome and reason labels, rotation/egress/probe/rounds summary, trigger/prompted/failed session IDs, timestamps, and a Clear action with error handling.
+- Added server routes `GET /_hrazcode/egress/auto-reset` (optional `limit`, default 50, max 100) and `POST /_hrazcode/egress/auto-reset/clear` with CORS preflight support.
+- Added `hrazcode egress auto-reset [--limit N] [--json] [--clear]`, which uses a running server when available and falls back to the saved history offline.
+- `hrazcode egress report`, `hrazcode doctor --report`, and the server diagnostics report now include an `autoResets` section.
+- Updated the Network settings and TUI descriptions so auto-reset is described as prompting only the session that hit the limit, and updated `docs/network.md`, README, and the in-app changelog.
 
 ## v1.0.0 — 2026-12-29
 
