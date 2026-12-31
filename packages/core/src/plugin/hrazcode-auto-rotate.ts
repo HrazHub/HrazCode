@@ -7,6 +7,7 @@ import { Session } from "@opencode/schema/session"
 import * as HrazcodeSettings from "@opencode/util/hrazcode-settings"
 import { decideRoute } from "@opencode/util/hrazcode-egress-router"
 import { isBurnedIp } from "@opencode/util/hrazcode-egress-history"
+import { recordAutoResetActivity } from "@opencode/util/hrazcode-auto-reset-history"
 import { canonicalEgressIdentity } from "@opencode/util/hrazcode-egress-identity"
 import {
   getEgressSnapshot,
@@ -102,7 +103,6 @@ export const AUTO_ROTATE_RETRY_DELAY_MS = 1_000
 export const AUTO_SETTLE_WAIT_MS = 5_000
 export const AUTO_SETTLE_POLL_MS = 100
 export const AUTO_PARTICIPANT_CAP = 32
-export const AUTO_PARENT_MAX_DEPTH = 16
 export const AUTO_PROMPT_TEXT = "continue"
 export const IP_COOLDOWN_MS = 10 * 60_000
 export const TURN_LATCH_MS = 10 * 60_000
@@ -160,7 +160,6 @@ export type AutoRotateTiming = {
   readonly autoSettleWaitMs: number
   readonly autoSettlePollMs: number
   readonly autoParticipantCap: number
-  readonly autoParentMaxDepth: number
   readonly probeMode: ProbeMode
   readonly ipCooldownMs: number
   readonly turnLatchMs: number
@@ -201,7 +200,6 @@ const DEFAULT_TIMING: AutoRotateTiming = {
   autoSettleWaitMs: AUTO_SETTLE_WAIT_MS,
   autoSettlePollMs: AUTO_SETTLE_POLL_MS,
   autoParticipantCap: AUTO_PARTICIPANT_CAP,
-  autoParentMaxDepth: AUTO_PARENT_MAX_DEPTH,
   probeMode: "none",
   ipCooldownMs: IP_COOLDOWN_MS,
   turnLatchMs: TURN_LATCH_MS,
@@ -2012,17 +2010,52 @@ async function runAutoResetPass(
     `[auto-reset] triggers=${triggerIDs.join(",")} rotate=${rotate ? mode : "none"} ` +
     `egress=${egress?.status ?? "skipped"} probe=${probe ?? "none"} rounds=${rounds} ` +
     `prompt=${decision.prompt ? "yes" : "no"} reason=${decision.reason}`
+  const baseActivity = {
+    at: Date.now(),
+    triggers: triggerIDs,
+    rotate: rotate ? mode : "none",
+    ...(egress
+      ? {
+          egress: {
+            status: egress.status,
+            ipBefore: egress.ip_before ?? null,
+            ipAfter: egress.ip_after ?? null,
+            ...(egress.step ? { step: egress.step } : {}),
+            ...(egress.error ? { error: egress.error } : {}),
+          },
+        }
+      : {}),
+    ...(probe ? { probe } : {}),
+    rounds,
+    prompt: decision.prompt,
+    reason: decision.reason,
+    participants: [] as string[],
+  }
+  const recordActivity = (participants: string[], failed: string[]) => {
+    try {
+      recordAutoResetActivity({
+        ...baseActivity,
+        at: Date.now(),
+        participants,
+        ...(failed.length > 0 ? { failed } : {}),
+      })
+    } catch (error) {
+      console.warn(`[hrazcode-auto-rotate] auto reset activity failed to save: ${String(error)}`)
+    }
+  }
   if (!decision.prompt) {
     writeDiag(baseLog)
+    recordActivity([], [])
     return
   }
 
-  const active = await waitForAutoResetSettle(services, gen, triggerIDs)
+  await waitForAutoResetSettle(services, gen, triggerIDs)
   if (gen !== autoState.generation) return
-  const participants = await collectAutoResetParticipants(ctx, gen, triggers, active)
+  const participants = await collectAutoResetParticipants(ctx, gen, triggers)
   if (gen !== autoState.generation) return
   writeDiag(`${baseLog} participants=${participants.join(",") || "none"}`)
 
+  const failed: string[] = []
   for (const sessionID of participants) {
     if (gen !== autoState.generation) return
     // Mark at prompt time (not admission): a limit that arrives after this
@@ -2032,10 +2065,12 @@ async function runAutoResetPass(
     try {
       await Effect.runPromise(ctx.session.prompt({ sessionID: Session.ID.make(sessionID), text: AUTO_PROMPT_TEXT }))
     } catch (error) {
+      failed.push(sessionID)
       // One chat refusing the prompt must not stop the rest of the wave.
       console.warn(`[hrazcode-auto-rotate] auto reset prompt failed for ${sessionID}: ${String(error)}`)
     }
   }
+  recordActivity(participants, failed)
 }
 
 async function readActiveSessions(services: AutoResetServices): Promise<ReadonlySet<string>> {
@@ -2051,7 +2086,7 @@ async function waitForAutoResetSettle(
   services: AutoResetServices,
   gen: number,
   triggerIDs: ReadonlyArray<string>,
-): Promise<ReadonlySet<string>> {
+): Promise<void> {
   const waitMs = Math.max(0, timing.autoSettleWaitMs)
   const pollMs = Math.max(1, timing.autoSettlePollMs)
   const deadline = Date.now() + waitMs
@@ -2065,31 +2100,12 @@ async function waitForAutoResetSettle(
         break
       }
     }
-    if (!busy) return active
+    if (!busy) return
     const remaining = deadline - Date.now()
-    if (remaining <= 0) return active
+    if (remaining <= 0) return
     await plainSleep(Math.min(pollMs, remaining))
-    if (gen !== autoState.generation) return active
+    if (gen !== autoState.generation) return
     active = await readActiveSessions(services)
-  }
-  return active
-}
-
-/** Walk parentID up to the root; skip probes, missing sessions and cycles. */
-async function resolveAutoResetRoot(ctx: ProbeContext, sessionID: string): Promise<string | undefined> {
-  if (isProbeSessionID(sessionID)) return undefined
-  const maxDepth = Math.max(0, timing.autoParentMaxDepth)
-  let current = sessionID
-  for (let depth = 0; ; depth += 1) {
-    const result = await runSessionEffect(() => ctx.session.get({ sessionID: Session.ID.make(current) }))
-    if (!result.ok) return undefined
-    const info = result.value as { readonly parentID?: unknown } | undefined
-    const parentID = info?.parentID
-    if (parentID === undefined || parentID === null) return current
-    if (depth >= maxDepth) return undefined
-    const parent = String(parentID)
-    if (parent === current || isProbeSessionID(parent)) return undefined
-    current = parent
   }
 }
 
@@ -2097,19 +2113,15 @@ async function collectAutoResetParticipants(
   ctx: ProbeContext,
   gen: number,
   triggers: ReadonlyArray<AutoResetTrigger>,
-  active: ReadonlySet<string>,
 ): Promise<string[]> {
   const cap = Math.max(1, timing.autoParticipantCap)
   const participants: string[] = []
   const seen = new Set<string>()
-  const add = (id: string): void => {
-    if (participants.length >= cap || seen.has(id)) return
-    seen.add(id)
-    participants.push(id)
-  }
-
-  // The chats that actually hit the limit are prompted as they are (a child
-  // subagent session gets its own "continue"; only the active sweep roots).
+  // Only the chats that actually hit the limit receive "continue". Other
+  // sessions that happen to be running are left alone: prompting them would
+  // start unrelated turns after someone else's limit, or after a rotation
+  // that had nothing to do with their work. A child session that hit the
+  // limit is prompted itself; its parent root is never substituted.
   for (const trigger of triggers) {
     if (participants.length >= cap) break
     const sessionID = trigger.sessionID
@@ -2117,17 +2129,8 @@ async function collectAutoResetParticipants(
     const existing = await runSessionEffect(() => ctx.session.get({ sessionID: Session.ID.make(sessionID) }))
     if (gen !== autoState.generation) return participants
     if (!existing.ok) continue
-    add(sessionID)
-  }
-
-  // Every other executing chat is represented by its root session so a
-  // subagent is never prompted in place of the chat the user sees.
-  for (const id of active) {
-    if (participants.length >= cap) break
-    const root = await resolveAutoResetRoot(ctx, id)
-    if (gen !== autoState.generation) return participants
-    if (root === undefined) continue
-    add(root)
+    seen.add(sessionID)
+    participants.push(sessionID)
   }
   return participants
 }
@@ -2212,9 +2215,9 @@ export const Plugin = define({
         const settings = HrazcodeSettings.resolved()
         if (settings.autoReset) {
           // Default path: reset usage counters (+ rotate egress when the live
-          // gate allows it), then send "continue" to the triggering chat and
-          // active roots. The hook returns immediately so the failed request
-          // can settle before the wave prompts those sessions.
+          // gate allows it), then send "continue" only to the sessions that hit
+          // the limit. The hook returns immediately so the failed request can
+          // settle before the wave prompts those sessions.
           scheduleAutoReset(ctx, autoServices, sessionID, event.request.url)
           return
         }

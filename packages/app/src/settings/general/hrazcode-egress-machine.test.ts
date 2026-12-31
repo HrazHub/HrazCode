@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { PublicEgressState } from "@opencode/util/hrazcode-egress-state"
 import {
+  autoResetReasonView,
   desktopOf,
   errorOf,
   initialState,
@@ -212,6 +213,10 @@ describe("network settings machine", () => {
       expect(routeReasonView(reason)).toBe(`settings.network.reason.${reason}`)
     }
     expect(routeReasonView("other")).toBe("settings.network.reason.selected")
+    expect(autoResetReasonView("probe-ok")).toBe("settings.network.autoReset.reason.probe-ok")
+    expect(autoResetReasonView("rotation-skipped")).toBe("settings.network.autoReset.reason.rotation-skipped")
+    expect(autoResetReasonView("rotation-failed:start")).toBe("settings.network.autoReset.reason.rotation-failed")
+    expect(autoResetReasonView("something-new")).toBe("settings.network.autoReset.reason.unknown")
   })
 
   test("Direct mode hides stale tunnel rotation state", () => {

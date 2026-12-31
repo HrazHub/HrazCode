@@ -105,6 +105,7 @@ const Handlers = Runtime.handlers(Commands, {
     test: () => import("./commands/handlers/egress/test"),
     rotate: () => import("./commands/handlers/egress/rotate"),
     stop: () => import("./commands/handlers/egress/stop"),
+    "auto-reset": () => import("./commands/handlers/egress/auto-reset"),
     logs: () => import("./commands/handlers/egress/logs"),
     report: () => import("./commands/handlers/egress/report"),
     bridges: {

@@ -4,6 +4,7 @@ import { Switch } from "@opencode/ui/switch"
 import { writeClipboard } from "@opencode/session-ui/copy"
 import { createEffect, createMemo, For, on, onCleanup, onMount, Show } from "solid-js"
 import { createStore, produce } from "solid-js/store"
+import type { AutoResetActivityEntry } from "@opencode/util/hrazcode-auto-reset-history"
 import type {
   BurnedIpEntry,
   IpUsageEntry,
@@ -19,6 +20,7 @@ import { isPublicEgressState } from "@/hrazcode-egress-state"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
 import {
+  autoResetReasonView,
   desktopOf,
   errorOf,
   initialState,
@@ -147,6 +149,22 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+function isAutoResetEntry(value: unknown): value is AutoResetActivityEntry {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false
+  // SAFETY: checked field by field below before the value reaches the page.
+  // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion -- see SAFETY above
+  const entry = value as Record<string, unknown>
+  return (
+    typeof entry.at === "number" &&
+    typeof entry.reason === "string" &&
+    typeof entry.prompt === "boolean" &&
+    typeof entry.rotate === "string" &&
+    typeof entry.rounds === "number" &&
+    Array.isArray(entry.triggers) &&
+    Array.isArray(entry.participants)
+  )
+}
+
 function readRotationSettings(value: Partial<RotationSettings> | undefined, fallback?: RotationSettings): RotationSettings {
   const protocol =
     value?.warpProtocol === "wireguard" || value?.warpProtocol === "masque"
@@ -199,6 +217,9 @@ export function SettingsNetwork() {
     rotationError?: string
     readiness?: EgressReadiness
     history: RotationHistoryEntry[]
+    autoReset: AutoResetActivityEntry[]
+    autoResetBusy: boolean
+    autoResetError?: string
     burned: BurnedIpEntry[]
     usage: IpUsageEntry[]
     logs: RequestLogEntry[]
@@ -231,6 +252,8 @@ export function SettingsNetwork() {
     dependencies: [],
     rotationBusy: false,
     history: [],
+    autoReset: [],
+    autoResetBusy: false,
     burned: [],
     usage: [],
     logs: [],
@@ -349,9 +372,10 @@ export function SettingsNetwork() {
   }
 
   const loadExtras = async (http: ServerConnection.HttpBase, signal?: AbortSignal) => {
-    const [readiness, history, log] = await Promise.all([
+    const [readiness, history, autoReset, log] = await Promise.all([
       readJson(http, "/_hrazcode/egress/readiness", signal),
       readJson(http, "/_hrazcode/egress/history", signal),
+      readJson(http, "/_hrazcode/egress/auto-reset", signal),
       readJson(http, "/_hrazcode/egress/log", signal),
     ])
     if (signal?.aborted) return
@@ -374,6 +398,9 @@ export function SettingsNetwork() {
       setPage("history", Array.isArray(history.rotations) ? (history.rotations as RotationHistoryEntry[]) : [])
       setPage("burned", Array.isArray(history.burned) ? (history.burned as BurnedIpEntry[]) : [])
       setPage("usage", Array.isArray(history.usage) ? (history.usage as IpUsageEntry[]) : [])
+    }
+    if (autoReset?.ok === true && Array.isArray(autoReset.entries)) {
+      setPage("autoReset", autoReset.entries.filter(isAutoResetEntry))
     }
     if (log?.ok === true && Array.isArray(log.entries)) {
       setPage("logs", log.entries as RequestLogEntry[])
@@ -828,6 +855,29 @@ export function SettingsNetwork() {
     }
   }
 
+  const clearAutoReset = async () => {
+    const current = target()
+    if (!current || page.autoResetBusy) return
+    setPage({ autoResetBusy: true, autoResetError: undefined })
+    try {
+      const response = await fetch(new URL("/_hrazcode/egress/auto-reset/clear", current.http.url), {
+        method: "POST",
+        headers: headers(current.http),
+      })
+      // SAFETY: the auto-reset clear route returns `{ ok, entries }`.
+      // oxlint-disable-next-line anti-slop/require-safety-comment-for-type-assertion -- see SAFETY above
+      const body = (await response.json().catch(() => ({}))) as Record<string, unknown>
+      if (!response.ok || body.ok !== true) {
+        throw new Error(typeof body.error === "string" ? body.error : `HTTP ${response.status}`)
+      }
+      setPage("autoReset", [])
+    } catch (error) {
+      setPage("autoResetError", t("settings.network.autoReset.clearError", { error: messageOf(error) }))
+    } finally {
+      setPage("autoResetBusy", false)
+    }
+  }
+
   const clearBurned = async () => {
     const current = target()
     if (!current || page.burnedBusy) return
@@ -964,6 +1014,15 @@ export function SettingsNetwork() {
   const rotationLabel = (status: string) => {
     const key = rotationView(status)
     return key ? t(key) : status
+  }
+
+  const probeLabel = (probe: string) => {
+    if (probe === "ok") return t("settings.network.autoReset.probeOk")
+    if (probe === "unknown") return t("settings.network.autoReset.probeUnknown")
+    if (probe === "limit" || probe === "retry") return t("settings.network.autoReset.reason.probe-limit")
+    if (probe === "failed") return rotationLabel("failed")
+    if (probe === "stopped") return t("settings.network.autoReset.reason.probe-stopped")
+    return probe
   }
 
   const lastRotation = createMemo(() => {
@@ -1595,6 +1654,80 @@ export function SettingsNetwork() {
                     </section>
                   )}
                 </Show>
+
+                <section class="settings-section" aria-label={t("settings.network.autoReset.title")}>
+                  <h3 class="settings-section-title">{t("settings.network.autoReset.title")}</h3>
+                  <p class="network-note">{t("settings.network.autoReset.description")}</p>
+                  <Show
+                    when={page.autoReset.length > 0}
+                    fallback={<p class="network-note">{t("settings.network.autoReset.empty")}</p>}
+                  >
+                    <div class="network-list" data-action="settings-network-auto-reset">
+                      <For each={page.autoReset.slice(0, 20)}>
+                        {(entry) => (
+                          <div class="network-list-row">
+                            <span class="network-status" data-tone={entry.prompt ? "accent" : "warning"}>
+                              {entry.prompt
+                                ? t("settings.network.autoReset.prompted")
+                                : t("settings.network.autoReset.skipped")}
+                            </span>
+                            <span>{t(autoResetReasonView(entry.reason))}</span>
+                            <span class="network-mono network-list-meta">{formatTime(entry.at) ?? ""}</span>
+                            <span class="network-mono">
+                              {t("settings.network.autoReset.summary", {
+                                rotate:
+                                  entry.rotate === "none"
+                                    ? t("settings.network.autoReset.noRotation")
+                                    : t(routeNameView(entry.rotate)),
+                                egress: entry.egress
+                                  ? rotationLabel(entry.egress.status)
+                                  : t("settings.network.autoReset.egressSkipped"),
+                                probe: entry.probe ? probeLabel(entry.probe) : t("settings.network.autoReset.probeNone"),
+                                rounds: String(entry.rounds),
+                              })}
+                            </span>
+                            <span class="network-mono">
+                              {t("settings.network.autoReset.limitSessions")}: {entry.triggers.join(", ") || "-"}
+                            </span>
+                            <Show when={entry.participants.length > 0}>
+                              <span class="network-mono">
+                                {t("settings.network.autoReset.promptedSessions")}: {entry.participants.join(", ")}
+                              </span>
+                            </Show>
+                            <Show when={entry.failed && entry.failed.length > 0}>
+                              <span class="network-mono">
+                                {t("settings.network.autoReset.failedPrompts")}: {entry.failed?.join(", ")}
+                              </span>
+                            </Show>
+                            <Show when={entry.egress?.error || entry.egress?.step}>
+                              <span class="network-mono network-list-meta">
+                                {entry.egress?.error ?? entry.egress?.step}
+                              </span>
+                            </Show>
+                          </div>
+                        )}
+                      </For>
+                    </div>
+                    <div class="network-actions">
+                      <Button
+                        variant="outline"
+                        size="small"
+                        disabled={page.autoResetBusy}
+                        data-action="settings-network-auto-reset-clear"
+                        onClick={() => void clearAutoReset()}
+                      >
+                        {t("settings.network.autoReset.clear")}
+                      </Button>
+                    </div>
+                  </Show>
+                  <Show when={page.autoResetError}>
+                    {(message) => (
+                      <p class="network-error" role="alert">
+                        {message()}
+                      </p>
+                    )}
+                  </Show>
+                </section>
 
                 <section class="settings-section" aria-label={t("settings.network.history.title")}>
                   <h3 class="settings-section-title">{t("settings.network.history.title")}</h3>

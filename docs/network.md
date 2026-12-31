@@ -471,25 +471,32 @@ unchanged. Outcomes use the same `rotated` / `same_ip` / `unverified` /
      confirmed limit; `failed`, `retry`, `stopped`, a rotation failure
      (including `rate-limit`/hourly cap and registration backoff), or exceeding
      the attempt limit stops the loop without recovering;
-  3. prompts `"continue"` into the triggering session and each active root
-     session (walking `parentID` to the root, never prompting probe sessions)
-     after waiting up to 5 seconds for the triggering sessions to settle, only
-     when step 2 recovered on a fresh exit (`ok`, or `unknown` after a
-     successful rotation). Failed, rate-limited, skipped, or still-limited
-     rotations never prompt, so the wave cannot retry into the same
-     uncompensated limit and feed itself new waves; the chat keeps the original
-     limit error and a later request can try again.
+  3. prompts `"continue"` only into the sessions that actually hit the limit
+     (skipping probe sessions, missing sessions, and duplicates) after waiting
+     up to 5 seconds for those triggering sessions to settle, and only when
+     step 2 recovered on a fresh exit (`ok`, or `unknown` after a successful
+     rotation). A child session that hit the limit is prompted itself; its
+     parent root and other unrelated active sessions are never prompted in its
+     place. Failed, rate-limited, skipped, or still-limited rotations never
+     prompt, so the wave cannot retry into the same uncompensated limit and
+     feed itself new waves; the chat keeps the original limit error and a later
+     request can try again.
+  4. appends the completed wave to `<data>/auto-reset/history.json` (up to 100
+     entries): trigger sessions, rotation mode, egress outcome, probe result,
+     rounds, the prompt decision and reason, prompted participants, and any
+     prompts that failed. The Network settings page, `hrazcode egress
+     auto-reset`, and redacted debug reports read this history.
   Wave guards: one in-flight wave at a time, wave cooldown 5 seconds, at most
-  120 waves per 10-minute rolling window, at most 32 participants per wave,
-  and parent-walk depth capped at 16. There is no per-session time cooldown:
-  each queued limit carries its arrival time, a trigger is skipped only when it
-  arrived at or before that session's last `"continue"` prompt (the same failed
-  request), and a limit arriving after the prompt schedules another wave with
-  another `"continue"` only when that wave also recovers on a fresh exit.
-  Because the hook returns immediately, the failed
-  request can settle before `"continue"` is sent. While `autoReset` is active
-  the `retry` hook abandons legacy waiters and never mutates the provider retry
-  decision; `autoReset: false` restores the legacy probe/waiter flow below.
+  120 waves per 10-minute rolling window, and at most 32 participants per
+  wave. There is no per-session time cooldown: each queued limit carries its
+  arrival time, a trigger is skipped only when it arrived at or before that
+  session's last `"continue"` prompt (the same failed request), and a limit
+  arriving after the prompt schedules another wave with another `"continue"`
+  only when that wave also recovers on a fresh exit. Because the hook returns
+  immediately, the failed request can settle before `"continue"` is sent.
+  While `autoReset` is active the `retry` hook abandons legacy waiters and
+  never mutates the provider retry decision; `autoReset: false` restores the
+  legacy probe/waiter flow below.
 - Auto-rotate (`autoRotate: true`; disable with `HRAZCODE_AUTO_ROTATE=0` or in
   settings) is the legacy path when auto reset is off, and remains the
   rotation permission switch inside auto reset. On a legacy trigger — when
@@ -648,6 +655,7 @@ hrazcode egress bridges add <bridge...>   # add one or more Tor bridge lines
 hrazcode egress bridges remove <index|all> # remove a bridge by 1-based index, or all
 hrazcode egress bridges import <file>     # replace saved bridges with lines from a file
 hrazcode egress bridges test     # validate bridge lines, PT binaries, and the generated torrc
+hrazcode egress auto-reset [--limit N] [--json] [--clear]  # recent auto-reset activity, or clear it
 hrazcode egress logs [--tail N] [--json] [--copy]  # persistent network diagnostics log
 hrazcode egress report [--out <file>] [--include-bridges] [--copy]  # redacted debug report
 hrazcode backup export [file]     # encrypted backup of settings, Auto JB sets, and local drop-ins
@@ -686,8 +694,11 @@ client descriptor additionally requires a loopback request):
 - `POST /_hrazcode/egress/preview` - `{url}` route preview (400 for invalid or unsupported URLs)
 - `POST /_hrazcode/egress/probe` - `{url}` target probe through the selected route
 - `GET /_hrazcode/egress/history` - persisted rotations, burned IPs, and per-IP usage
+- `GET /_hrazcode/egress/auto-reset` - persisted auto-reset activity (newest first; optional `?limit=N`, capped at 100)
+- `POST /_hrazcode/egress/auto-reset/clear` - clear the auto-reset activity history
 - `GET /_hrazcode/egress/log` - recent per-request log entries
 - `POST /_hrazcode/egress/burned/clear` - clear the burned-IP list
+- `GET /_hrazcode/egress/diagnostics` - redacted debug report; includes `autoResets` with the recent auto-reset activity
 - `POST /_hrazcode/egress/setup` - install missing deps and start the mode
 - `POST /_hrazcode/egress/test` - probe the tunnel; optional `{url}` probes a target
 - `POST /_hrazcode/egress/rotate` - rotate; returns `ok`, `state`, `outcome`

@@ -528,6 +528,7 @@ export type DebugReportInput = {
   readonly dependencies?: unknown
   readonly snapshot?: unknown
   readonly rotations?: unknown
+  readonly autoResets?: unknown
   readonly burned?: unknown
   readonly requestLog?: unknown
   readonly ipUsage?: unknown
@@ -545,6 +546,7 @@ export function buildEgressDebugReport(input: DebugReportInput = {}): string {
     ["dependencies", input.dependencies ?? []],
     ["egress", input.snapshot ?? getEgressSnapshot()],
     ["rotations", input.rotations ?? []],
+    ["autoResets", input.autoResets ?? []],
     ["burned", input.burned ?? []],
     ["requestLog", input.requestLog ?? []],
     ["ipUsage", input.ipUsage ?? []],

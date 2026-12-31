@@ -17,6 +17,7 @@ import {
 } from "@opencode/core/hrazcode-egress"
 import { verifyTorConfig } from "@opencode/core/hrazcode-tor"
 import { HrazcodeEvent } from "@opencode/schema/hrazcode-event"
+import { autoResetActivity, clearAutoResetActivity } from "@opencode/util/hrazcode-auto-reset-history"
 import {
   buildEgressDebugReport,
   diagLogPath,
@@ -97,6 +98,8 @@ export const HrazcodeEgressLayer = HttpRouter.use((router) =>
     yield* router.add("OPTIONS", "/_hrazcode/egress/preview", hrazcodePreflight)
     yield* router.add("OPTIONS", "/_hrazcode/egress/probe", hrazcodePreflight)
     yield* router.add("OPTIONS", "/_hrazcode/egress/history", hrazcodePreflight)
+    yield* router.add("OPTIONS", "/_hrazcode/egress/auto-reset", hrazcodePreflight)
+    yield* router.add("OPTIONS", "/_hrazcode/egress/auto-reset/clear", hrazcodePreflight)
     yield* router.add("OPTIONS", "/_hrazcode/egress/log", hrazcodePreflight)
     yield* router.add("OPTIONS", "/_hrazcode/egress/logs", hrazcodePreflight)
     yield* router.add("OPTIONS", "/_hrazcode/egress/diagnostics", hrazcodePreflight)
@@ -251,6 +254,32 @@ export const HrazcodeEgressLayer = HttpRouter.use((router) =>
 
     yield* router.add(
       "GET",
+      "/_hrazcode/egress/auto-reset",
+      Effect.gen(function* () {
+        const request = yield* HttpServerRequest.HttpServerRequest
+        const rejected = yield* guard(request)
+        if (rejected) return rejected
+        const url = new URL(request.url, "http://localhost")
+        const raw = Number(url.searchParams.get("limit"))
+        const limit = Number.isFinite(raw) && raw > 0 ? Math.min(100, Math.floor(raw)) : 50
+        return json({ ok: true, entries: autoResetActivity(limit) })
+      }),
+    )
+
+    yield* router.add(
+      "POST",
+      "/_hrazcode/egress/auto-reset/clear",
+      Effect.gen(function* () {
+        const request = yield* HttpServerRequest.HttpServerRequest
+        const rejected = yield* guard(request)
+        if (rejected) return rejected
+        clearAutoResetActivity()
+        return json({ ok: true, entries: [] })
+      }),
+    )
+
+    yield* router.add(
+      "GET",
       "/_hrazcode/egress/log",
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest
@@ -312,6 +341,7 @@ export const HrazcodeEgressLayer = HttpRouter.use((router) =>
           dependencies: report.dependencies,
           snapshot,
           rotations: getRotationHistory(50),
+          autoResets: autoResetActivity(50),
           burned: getBurnedIps(),
           requestLog: snapshot.requestLog ?? [],
           ipUsage: snapshot.ipUsage ?? [],

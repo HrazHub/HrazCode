@@ -30,6 +30,7 @@ const service = await import("@opencode/core/hrazcode-egress-service")
 const state = await import("@opencode/util/hrazcode-egress-state")
 const rotation = await import("@opencode/util/hrazcode-rotation-limit")
 const history = await import("@opencode/util/hrazcode-egress-history")
+const autoResetHistory = await import("@opencode/util/hrazcode-auto-reset-history")
 
 type Handler = (event: unknown) => Effect.Effect<void, never, never>
 
@@ -209,7 +210,6 @@ const FAST_RESET = {
   probeRetryDelayMs: 0,
   probeDeleteRetryMs: 1,
   autoParticipantCap: 32,
-  autoParentMaxDepth: 16,
 } as const
 
 async function registerPlugin() {
@@ -254,6 +254,7 @@ beforeEach(async () => {
   process.env.XDG_DATA_HOME = root
   rotation.resetRotationLimit()
   history.resetEgressHistory()
+  autoResetHistory.clearAutoResetActivity()
   state.resetEgressSnapshot()
   service._resetEgressServiceForTests({
     rotateWarp: async (options: any) => {
@@ -598,45 +599,32 @@ describe("autoReset on opencode.ai free-pool refusal", () => {
 })
 
 describe("autoReset participants", () => {
-  test("prompts the triggering session plus active roots, resolving children and skipping probes/missing/cycles", async () => {
+  test("when only session 2 hits the limit, only session 2 is prompted and unrelated active session 1 stays silent", async () => {
     warpReady()
-    sessions.set("ses_chat", {})
-    sessions.set("ses_root2", {})
-    sessions.set("ses_child", { parentID: "ses_root2" })
-    sessions.set("ses_grandchild", { parentID: "ses_child" })
-    sessions.set("ses_root3", {})
-    sessions.set("ses_orphan", { parentID: "ses_gone" })
-    sessions.set("ses_loop_a", { parentID: "ses_loop_b" })
-    sessions.set("ses_loop_b", { parentID: "ses_loop_a" })
-    // ses_probe_1 and ses_missing have no session record.
-    activeSessions = new Set([
-      "ses_probe_1",
-      "ses_missing",
-      "ses_root2",
-      "ses_child",
-      "ses_grandchild",
-      "ses_orphan",
-      "ses_loop_a",
-      "ses_loop_b",
-      "ses_root3",
-    ])
+    rotateToFreshIps()
+    sessions.set("ses_1", {})
+    sessions.set("ses_2", {})
+    sessions.set("ses_other_child", { parentID: "ses_1" })
+    activeSessions = new Set(["ses_1", "ses_2", "ses_other_child"])
 
-    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
-    await waitFor(() => promptCalls.length >= 3, "participant prompts")
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_2")
+    await waitFor(() => promptCalls.length === 1, "trigger prompt")
     await sleep(40)
 
-    expect(promptCalls).toEqual([
-      { sessionID: "ses_chat", text: "continue" },
-      { sessionID: "ses_root2", text: "continue" },
-      { sessionID: "ses_root3", text: "continue" },
-    ])
+    expect(promptCalls).toEqual([{ sessionID: "ses_2", text: "continue" }])
     expect(dbRuns).toHaveLength(2)
+    expect(autoResetHistory.autoResetActivity()[0]).toMatchObject({
+      triggers: ["ses_2"],
+      prompt: true,
+      participants: ["ses_2"],
+    })
   })
 
-  test("a child session that triggered the limit is prompted itself", async () => {
+  test("a child session that triggered the limit is prompted itself, never its active parent root", async () => {
     warpReady()
     sessions.set("ses_sub", { parentID: "ses_root9" })
     sessions.set("ses_root9", {})
+    activeSessions = new Set(["ses_sub", "ses_root9"])
 
     await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_sub")
     await waitFor(() => promptCalls.length === 1, "child trigger prompt")
@@ -645,19 +633,33 @@ describe("autoReset participants", () => {
     expect(promptCalls).toEqual([{ sessionID: "ses_sub", text: "continue" }])
   })
 
-  test("waits for the triggering session to leave the active set and includes roots that became active", async () => {
+  test("skips missing trigger sessions and records the empty participant list", async () => {
+    warpReady()
+    rotateToFreshIps()
+    sessions.set("ses_chat", {})
+
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
+    await waitFor(() => promptCalls.length === 1, "first trigger prompt")
+    await waitFor(() => autoResetHistory.autoResetActivity().length === 1, "first activity entry")
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_missing")
+    await waitFor(() => autoResetHistory.autoResetActivity().length === 2, "missing trigger activity")
+    await sleep(30)
+
+    expect(promptCalls).toEqual([{ sessionID: "ses_chat", text: "continue" }])
+    expect(autoResetHistory.autoResetActivity()[0]).toMatchObject({
+      triggers: ["ses_missing"],
+      prompt: true,
+      reason: "probe-ok",
+      participants: [],
+    })
+  })
+
+  test("waits for the triggering session to settle and does not prompt sessions that become active meanwhile", async () => {
     warpReady()
     plugin._resetAutoRotateForTests({
       timing: { ...FAST_RESET, autoSettleWaitMs: 400, autoSettlePollMs: 10 },
     })
-    await Effect.runPromise(
-      Effect.scoped(plugin.Plugin.effect(fakeContext as never)).pipe(
-        Effect.provideService(Database.Service, { db: fakeDb as never }),
-        Effect.provideService(SessionExecution.Service, {
-          active: Effect.sync(() => new Set(activeSessions)),
-        } as never),
-      ),
-    )
+    await registerPlugin()
     sessions.set("ses_chat", {})
     sessions.set("ses_late", {})
     activeSessions = new Set(["ses_chat"])
@@ -665,11 +667,14 @@ describe("autoReset participants", () => {
       activeSessions = new Set(["ses_late"])
     }, 40)
 
+    const began = Date.now()
     await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
-    await waitFor(() => promptCalls.length >= 2, "settled participants")
+    await waitFor(() => promptCalls.length === 1, "settled trigger prompt")
+    const elapsed = Date.now() - began
     await sleep(30)
 
-    expect(promptCalls.map((call) => call.sessionID).sort()).toEqual(["ses_chat", "ses_late"])
+    expect(elapsed).toBeGreaterThanOrEqual(30)
+    expect(promptCalls).toEqual([{ sessionID: "ses_chat", text: "continue" }])
   })
 
   test("bounds the settle wait when the triggering session never leaves the active set", async () => {
@@ -677,14 +682,7 @@ describe("autoReset participants", () => {
     plugin._resetAutoRotateForTests({
       timing: { ...FAST_RESET, autoSettleWaitMs: 120, autoSettlePollMs: 10 },
     })
-    await Effect.runPromise(
-      Effect.scoped(plugin.Plugin.effect(fakeContext as never)).pipe(
-        Effect.provideService(Database.Service, { db: fakeDb as never }),
-        Effect.provideService(SessionExecution.Service, {
-          active: Effect.sync(() => new Set(activeSessions)),
-        } as never),
-      ),
-    )
+    await registerPlugin()
     sessions.set("ses_chat", {})
     activeSessions = new Set(["ses_chat"])
     const began = Date.now()
@@ -698,43 +696,62 @@ describe("autoReset participants", () => {
     expect(promptCalls).toEqual([{ sessionID: "ses_chat", text: "continue" }])
   })
 
-  test("caps the number of prompted participants", async () => {
+  test("caps the number of triggered participants prompted in one wave", async () => {
     warpReady()
-    plugin._resetAutoRotateForTests({ timing: { ...FAST_RESET, autoParticipantCap: 3 } })
-    await Effect.runPromise(
-      Effect.scoped(plugin.Plugin.effect(fakeContext as never)).pipe(
-        Effect.provideService(Database.Service, { db: fakeDb as never }),
-        Effect.provideService(SessionExecution.Service, {
-          active: Effect.sync(() => new Set(activeSessions)),
-        } as never),
-      ),
-    )
-    for (const id of ["ses_chat", "ses_a", "ses_b", "ses_c", "ses_d"]) sessions.set(id, {})
-    activeSessions = new Set(["ses_a", "ses_b", "ses_c", "ses_d"])
+    rotateToFreshIps()
+    plugin._resetAutoRotateForTests({
+      timing: { ...FAST_RESET, autoParticipantCap: 2, autoWaveCooldownMs: 0 },
+    })
+    await registerPlugin()
+    for (const id of ["ses_a", "ses_b", "ses_c", "ses_d"]) sessions.set(id, {})
+    let releaseA!: () => void
+    const gateA = new Promise<void>((resolve) => {
+      releaseA = resolve
+    })
+    promptHook = (sessionID) => (sessionID === "ses_a" ? gateA : undefined)
 
-    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
-    await waitFor(() => promptCalls.length >= 3, "capped prompts")
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_a")
+    await waitFor(() => promptCalls.length === 1, "first wave prompt (blocked)")
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_b")
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_c")
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_d")
+    await sleep(20)
+    releaseA()
+    await waitFor(() => promptCalls.length >= 3, "capped follow-up prompts")
     await sleep(40)
 
-    expect(promptCalls.map((call) => call.sessionID)).toEqual(["ses_chat", "ses_a", "ses_b"])
+    expect(promptCalls.map((call) => call.sessionID)).toEqual(["ses_a", "ses_b", "ses_c"])
   })
 
-  test("one failing prompt does not stop the other prompts or the reset", async () => {
+  test("one failing prompt does not stop the other triggered prompts or the reset", async () => {
     warpReady()
-    sessions.set("ses_chat", {})
-    sessions.set("ses_root2", {})
-    activeSessions = new Set(["ses_root2"])
-    promptFailures.add("ses_chat")
+    rotateToFreshIps()
+    await registerPlugin()
+    for (const id of ["ses_a", "ses_b", "ses_c"]) sessions.set(id, {})
+    promptFailures.add("ses_b")
+    let releaseA!: () => void
+    const gateA = new Promise<void>((resolve) => {
+      releaseA = resolve
+    })
+    promptHook = (sessionID) => (sessionID === "ses_a" ? gateA : undefined)
 
-    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
-    await waitFor(() => promptCalls.length >= 2, "resilient prompts")
-    await sleep(30)
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_a")
+    await waitFor(() => promptCalls.length === 1, "first wave prompt (blocked)")
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_b")
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_c")
+    releaseA()
+    await waitFor(() => promptCalls.length >= 3, "resilient follow-up prompts")
+    await sleep(40)
 
-    expect(promptCalls).toEqual([
-      { sessionID: "ses_chat", text: "continue" },
-      { sessionID: "ses_root2", text: "continue" },
-    ])
-    expect(dbRuns).toHaveLength(2)
+    expect(promptCalls.map((call) => call.sessionID)).toEqual(["ses_a", "ses_b", "ses_c"])
+    expect(dbRuns).toHaveLength(4)
+    expect(autoResetHistory.autoResetActivity()[0]).toMatchObject({
+      triggers: ["ses_b", "ses_c"],
+      prompt: true,
+      reason: "probe-ok",
+      participants: ["ses_b", "ses_c"],
+      failed: ["ses_b"],
+    })
   })
 
   test("a failed local reset is logged and a successful rotation still prompts", async () => {
@@ -748,6 +765,79 @@ describe("autoReset participants", () => {
     expect(promptCalls).toEqual([{ sessionID: "ses_chat", text: "continue" }])
     expect(dbRuns).toHaveLength(0)
     expect(rotateWarpCalls).toBe(1)
+  })
+})
+
+describe("autoReset activity history", () => {
+  test("records rotation, probe, decision, and participants for a prompted wave", async () => {
+    warpReady()
+    rotateToFreshIps()
+    sessions.set("ses_2", {})
+    const began = Date.now()
+
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_2")
+    await waitFor(() => promptCalls.length === 1, "prompted wave")
+    await waitFor(() => autoResetHistory.autoResetActivity().length === 1, "activity entry")
+
+    const entry = autoResetHistory.autoResetActivity()[0]!
+    expect(entry.at).toBeGreaterThanOrEqual(began)
+    expect(entry).toMatchObject({
+      triggers: ["ses_2"],
+      rotate: "warp",
+      egress: { status: "rotated", ipAfter: "203.0.113.6" },
+      probe: "ok",
+      rounds: 1,
+      prompt: true,
+      reason: "probe-ok",
+      participants: ["ses_2"],
+    })
+    expect(entry.failed).toBeUndefined()
+  })
+
+  test("records skipped waves with no participants and the decision reason", async () => {
+    process.env.HRAZCODE_EGRESS = "direct"
+    state.setEgressSnapshot({ mode: "direct", phase: "off" })
+    sessions.set("ses_chat", {})
+
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
+    await waitFor(() => autoResetHistory.autoResetActivity().length === 1, "skipped activity entry")
+
+    expect(promptCalls).toHaveLength(0)
+    expect(autoResetHistory.autoResetActivity()[0]).toMatchObject({
+      triggers: ["ses_chat"],
+      rotate: "none",
+      rounds: 0,
+      prompt: false,
+      reason: "rotation-skipped",
+      participants: [],
+    })
+  })
+
+  test("records failed rotations without prompting participants", async () => {
+    warpReady()
+    sessions.set("ses_chat", {})
+    rotateWarpOverride = async (options: any) => ({
+      status: "failed",
+      mode: "warp",
+      step: "start",
+      error: "tunnel did not start",
+      ip_before: options?.ipBefore ?? null,
+      ip_after: null,
+      steps: [],
+    })
+
+    await runResponse("https://opencode.ai/v1/messages", 429, QUOTA, "ses_chat")
+    await waitFor(() => autoResetHistory.autoResetActivity().length === 1, "failed rotation activity")
+
+    expect(promptCalls).toHaveLength(0)
+    expect(autoResetHistory.autoResetActivity()[0]).toMatchObject({
+      triggers: ["ses_chat"],
+      rotate: "warp",
+      egress: { status: "failed", step: "start", error: "tunnel did not start" },
+      prompt: false,
+      reason: "rotation-failed:start",
+      participants: [],
+    })
   })
 })
 

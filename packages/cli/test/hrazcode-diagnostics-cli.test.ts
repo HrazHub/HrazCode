@@ -48,15 +48,47 @@ async function runCli(args: string[], env?: Record<string, string>) {
 }
 
 async function stubServer() {
+  const requests: Array<{ method: string; path: string }> = []
+  const entries = [
+    {
+      at: 1_700_000_000_000,
+      triggers: ["ses_remote"],
+      rotate: "warp",
+      egress: { status: "rotated", ipBefore: "203.0.113.1", ipAfter: "203.0.113.2" },
+      probe: "ok",
+      rounds: 1,
+      prompt: true,
+      reason: "probe-ok",
+      participants: ["ses_remote"],
+    },
+    {
+      at: 1_699_999_000_000,
+      triggers: ["ses_other"],
+      rotate: "none",
+      rounds: 0,
+      prompt: false,
+      reason: "rotation-skipped",
+      participants: [],
+    },
+  ]
   const server = Bun.serve({
     port: 0,
     async fetch(request) {
       const url = new URL(request.url)
+      if (url.pathname.startsWith("/_hrazcode/")) requests.push({ method: request.method, path: url.pathname + url.search })
       if (url.pathname === "/api/info") {
         return Response.json({ version: OPENCODE_VERSION, pid: process.pid, urls: [], paths: { tmp: "/tmp/opencode" } })
       }
       if (url.pathname === "/_hrazcode/egress") {
         return Response.json({ ok: true, state: { mode: "direct", phase: "off" } })
+      }
+      if (url.pathname === "/_hrazcode/egress/auto-reset") {
+        const limit = Number(url.searchParams.get("limit"))
+        const slice = Number.isFinite(limit) && limit > 0 ? entries.slice(0, limit) : entries
+        return Response.json({ ok: true, entries: slice })
+      }
+      if (url.pathname === "/_hrazcode/egress/auto-reset/clear" && request.method === "POST") {
+        return Response.json({ ok: true, entries: [] })
       }
       if (url.pathname === "/_hrazcode/egress/diagnostics") {
         return Response.json({
@@ -70,7 +102,7 @@ async function stubServer() {
       return new Response("not found", { status: 404 })
     },
   })
-  return { url: server.url.toString(), stop: () => server.stop(true) }
+  return { url: server.url.toString(), stop: () => server.stop(true), requests, entries }
 }
 
 describe("CLI diagnostics commands", () => {
@@ -86,6 +118,73 @@ describe("CLI diagnostics commands", () => {
     } finally {
       await stub.stop()
     }
+  })
+
+  test("egress auto-reset reads, limits, and clears activity through a running server", async () => {
+    const stub = await stubServer()
+    try {
+      const limited = await runCli(["--server", stub.url, "egress", "auto-reset", "--limit", "1", "--json"])
+      expect(limited.exitCode).toBe(0)
+      expect(limited.stderr).toBe("")
+      const body = JSON.parse(limited.stdout) as { ok: boolean; server: string; entries: unknown[] }
+      expect(body.ok).toBe(true)
+      expect(body.server).toBe(stub.url)
+      expect(body.entries).toEqual([stub.entries[0]])
+      expect(stub.requests).toContainEqual({ method: "GET", path: "/_hrazcode/egress/auto-reset?limit=1" })
+
+      const text = await runCli(["--server", stub.url, "egress", "auto-reset"])
+      expect(text.exitCode).toBe(0)
+      expect(text.stdout).toContain("Auto-reset activity (2 recent waves)")
+      expect(text.stdout).toContain("triggers=ses_remote")
+      expect(text.stdout).toContain("reason=probe-ok")
+
+      const cleared = await runCli(["--server", stub.url, "egress", "auto-reset", "--clear", "--json"])
+      expect(cleared.exitCode).toBe(0)
+      expect(JSON.parse(cleared.stdout)).toEqual({ ok: true, server: stub.url, entries: [] })
+      expect(stub.requests).toContainEqual({ method: "POST", path: "/_hrazcode/egress/auto-reset/clear" })
+    } finally {
+      await stub.stop()
+    }
+  })
+
+  test("egress auto-reset and offline reports read the saved activity without a server", async () => {
+    const file = path.join(root, "data", "opencode", "hrazcode", "auto-reset", "history.json")
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(
+      file,
+      JSON.stringify({
+        entries: [
+          {
+            at: 1_700_000_000_000,
+            triggers: ["ses_cli"],
+            rotate: "warp",
+            probe: "ok",
+            rounds: 1,
+            prompt: true,
+            reason: "probe-ok",
+            participants: ["ses_cli"],
+          },
+        ],
+      }),
+      "utf8",
+    )
+    const listed = await runCli(["egress", "auto-reset", "--json"])
+    expect(listed.exitCode).toBe(0)
+    const body = JSON.parse(listed.stdout) as { ok: boolean; server: null; entries: Array<{ triggers: string[] }> }
+    expect(body.ok).toBe(true)
+    expect(body.server).toBeNull()
+    expect(body.entries.map((entry) => entry.triggers)).toEqual([["ses_cli"]])
+
+    const report = await runCli(["egress", "report"])
+    expect(report.exitCode).toBe(0)
+    expect(report.stdout).toContain("## autoResets")
+    expect(report.stdout).toContain("ses_cli")
+
+    const cleared = await runCli(["egress", "auto-reset", "--clear"])
+    expect(cleared.exitCode).toBe(0)
+    expect(cleared.stdout).toContain("(no auto-reset activity recorded yet)")
+    expect(cleared.stdout).toContain("Auto-reset activity cleared.")
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual({ entries: [] })
   })
 
   test("doctor reports bridges, endpoints, log state, and includes the report with --report", async () => {

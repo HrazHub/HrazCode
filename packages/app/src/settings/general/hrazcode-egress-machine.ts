@@ -213,6 +213,27 @@ export function rotationHistoryView(
   return history.filter((entry) => entry.status !== "failed")
 }
 
+/** i18n key for an auto-reset wave's prompt decision reason. */
+export function autoResetReasonView(reason: string): string {
+  if (reason.startsWith("rotation-failed:")) return "settings.network.autoReset.reason.rotation-failed"
+
+  switch (reason) {
+    case "rotation-skipped":
+    case "rotation-missing":
+    case "rotation-same-ip":
+    case "probe-ok":
+    case "probe-unknown":
+    case "probe-limit":
+    case "probe-retry":
+    case "probe-failed":
+    case "probe-stopped":
+    case "probe-none":
+      return `settings.network.autoReset.reason.${reason}`
+    default:
+      return "settings.network.autoReset.reason.unknown"
+  }
+}
+
 export function routeReasonView(reason: string): string {
   switch (reason) {
     case "loopback":

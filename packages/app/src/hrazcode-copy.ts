@@ -298,7 +298,7 @@ export const HRAZCODE_COPY = {
   "settings.network.rotation.title": "Automatic rotation",
   "settings.network.rotation.autoReset": "Auto-reset on opencode.ai limits",
   "settings.network.rotation.autoReset.description":
-    "When opencode.ai returns a free-usage limit error, reset local usage counters, rotate egress when a tunnel is active, and send \"continue\" to the triggering and active root sessions. When off, legacy rotation and resume-after-rotation apply.",
+    "When opencode.ai returns a free-usage limit error, reset local usage counters, rotate egress when a tunnel is active, and send \"continue\" only to the session that hit the limit. When off, legacy rotation and resume-after-rotation apply.",
   "settings.network.rotation.auto": "Rotate on opencode.ai limits",
   "settings.network.rotation.auto.description":
     "When opencode.ai refuses a request because you reached its limit, rotate to a new IP so you can keep coding. Kilo Free requests are never rotated.",
@@ -338,6 +338,35 @@ export const HRAZCODE_COPY = {
   "settings.network.check.probeFailed": "Probe failed: {{error}}",
   "settings.network.check.probeExit": "Observed exit IP: {{ip}}",
   "settings.network.check.error": "Route check failed: {{error}}",
+  "settings.network.autoReset.title": "Auto-reset activity",
+  "settings.network.autoReset.description":
+    "Recent opencode.ai limit waves: which sessions hit the limit, what happened to the rotation, and whether \"continue\" was sent. Only sessions that hit the limit are prompted.",
+  "settings.network.autoReset.empty": "No auto-reset activity recorded yet.",
+  "settings.network.autoReset.clear": "Clear auto-reset activity",
+  "settings.network.autoReset.clearError": "Couldn't clear auto-reset activity: {{error}}",
+  "settings.network.autoReset.prompted": "Prompted",
+  "settings.network.autoReset.skipped": "Skipped",
+  "settings.network.autoReset.limitSessions": "Limit sessions",
+  "settings.network.autoReset.promptedSessions": "Prompted sessions",
+  "settings.network.autoReset.failedPrompts": "Failed prompts",
+  "settings.network.autoReset.summary": "Rotation: {{rotate}} · Egress: {{egress}} · Probe: {{probe}} · Rounds: {{rounds}}",
+  "settings.network.autoReset.noRotation": "none",
+  "settings.network.autoReset.egressSkipped": "skipped",
+  "settings.network.autoReset.probeNone": "none",
+  "settings.network.autoReset.probeOk": "verified",
+  "settings.network.autoReset.probeUnknown": "unverified",
+  "settings.network.autoReset.reason.rotation-skipped": "Rotation skipped",
+  "settings.network.autoReset.reason.rotation-missing": "Rotation result missing",
+  "settings.network.autoReset.reason.rotation-same-ip": "Same exit address",
+  "settings.network.autoReset.reason.rotation-failed": "Rotation failed",
+  "settings.network.autoReset.reason.probe-ok": "Fresh exit verified",
+  "settings.network.autoReset.reason.probe-unknown": "Fresh exit unverified",
+  "settings.network.autoReset.reason.probe-limit": "Still at the limit",
+  "settings.network.autoReset.reason.probe-retry": "Still at the limit",
+  "settings.network.autoReset.reason.probe-failed": "Probe failed",
+  "settings.network.autoReset.reason.probe-stopped": "Probe stopped",
+  "settings.network.autoReset.reason.probe-none": "No probe result",
+  "settings.network.autoReset.reason.unknown": "Unknown outcome",
   "settings.network.history.title": "Rotation history",
   "settings.network.history.empty": "No rotations recorded yet.",
   "settings.network.burned.title": "Burned addresses",
@@ -491,6 +520,12 @@ export const HRAZCODE_COPY = {
   "shell.about.consoleSignedIn": "Signed in as {{account}}",
   "hrazcode.changelog.title": "Changelog",
   "hrazcode.changelog.description": "What's new in HrazCode.",
+  "hrazcode.changelog.2_0_0.targeting":
+    "Auto-reset now sends \"continue\" only to the session that hit the limit, leaving unrelated active chats alone and prompting a child subagent itself instead of its parent.",
+  "hrazcode.changelog.2_0_0.loop":
+    "Failed, rate-limited, skipped, or still-limited rotations no longer send \"continue\", stopping the auto-reset retry loop.",
+  "hrazcode.changelog.2_0_0.activity":
+    "Added Auto-reset activity to Settings > Network, `hrazcode egress auto-reset`, and redacted debug reports, showing each wave's triggers, rotation, probe, prompt decision, and prompted sessions.",
   "hrazcode.changelog.1_0_0.rebrand":
     "Rebranded the desktop app and CLI as HrazCode under HrazHub/HrazCode, with a new icon and installer.",
   "hrazcode.changelog.1_0_0.version":

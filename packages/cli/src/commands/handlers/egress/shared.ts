@@ -1,6 +1,7 @@
 import { OpenCode } from "@opencode/client"
 import { Service, type Endpoint } from "@opencode/client/effect/service"
 import { dependencyFailureNotice, formatDependencyNotice, inspect } from "@opencode/util/hrazcode-dependencies"
+import { autoResetActivity } from "@opencode/util/hrazcode-auto-reset-history"
 import { burnedIps, ipUsage, rotationHistory } from "@opencode/util/hrazcode-egress-history"
 import {
   buildEgressDebugReport,
@@ -259,6 +260,7 @@ export function localDebugReport(includeBridges: boolean): DebugReportBundle {
     dependencies,
     snapshot,
     rotations: rotationHistory(50),
+    autoResets: autoResetActivity(50),
     burned: burnedIps(),
     requestLog: snapshot.requestLog ?? [],
     ipUsage: ipUsage(),

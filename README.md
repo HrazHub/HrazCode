@@ -215,7 +215,12 @@ normal connection. Choose the route in **Settings → Network** or with
   When `opencode.ai`
   refuses a request for hitting its limit, auto-rotate can burn that exit IP,
   rotate the tunnel, and optionally retry the request after a successful
-  rotation (`resumeAfterRotation`, on by default). Rotations share a persisted
+  rotation (`resumeAfterRotation`, on by default). Auto-reset is the default
+  recovery path: a free-usage limit resets local counters, rotates when a tunnel
+  is active, and sends `"continue"` only to the session that hit the limit,
+  never to unrelated active sessions. Each wave's outcome is saved (up to 100
+  waves) and shown on the Network settings page, in `hrazcode egress auto-reset`,
+  and in redacted debug reports. Rotations share a persisted
   cap of 30 per hour across restarts. **Settings → Network** shows rotation
   history, burned IPs, per-IP usage, and a per-request log; the server runs a
   15-second tunnel health watchdog and fails closed if the tunnel stops
@@ -293,7 +298,7 @@ Useful commands:
 | `hrazcode reset`    | Clear local usage counters (`--deep` also clears sessions)                                        |
 | `hrazcode settings` | HrazCode switches, Auto JB, dependencies, and paths                                               |
 | `hrazcode doctor`   | Check server, database, egress helpers, bridges, endpoints, diagnostics log, tunnel state, and probe (`--report [--copy]` builds a redacted bug report) |
-| `hrazcode egress`   | Inspect or control the app-scoped tunnel (`status`, `mode`, `setup`, `test`, `rotate`, `stop`)     |
+| `hrazcode egress`   | Inspect or control the app-scoped tunnel (`status`, `mode`, `setup`, `test`, `rotate`, `stop`, `auto-reset`) |
 | `hrazcode backup`   | Export or restore an encrypted backup of settings, Auto JB sets, and local drop-ins (`export`, `restore`) |
 | `hrazcode upgrade`  | Update the standalone CLI from the release feed                                                   |
 

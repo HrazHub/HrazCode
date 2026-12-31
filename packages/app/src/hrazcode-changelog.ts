@@ -2,6 +2,15 @@
 // dictionary; this module only carries the version, date, and copy keys.
 export const HRAZCODE_CHANGELOG = [
   {
+    version: "2.0.0",
+    date: "2026-12-31",
+    highlights: [
+      "hrazcode.changelog.2_0_0.targeting",
+      "hrazcode.changelog.2_0_0.loop",
+      "hrazcode.changelog.2_0_0.activity",
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-12-29",
     highlights: [

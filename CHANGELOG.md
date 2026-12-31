@@ -2,6 +2,15 @@
 
 Release notes for HrazCode and the OpenCode V2 base it builds on, newest first.
 
+## v2.0.0 — 2026-12-31
+
+### Highlights
+
+- **Auto-reset that only continues the session that hit the limit**: When `opencode.ai` returns a free-usage limit, auto-reset resets local usage counters, rotates egress when a tunnel is active, and sends `"continue"` only to the session(s) that actually hit the limit. Other sessions that happen to be active are left alone, and a child session that hit the limit is prompted itself instead of its parent root.
+- **No more auto-reset retry loop**: A wave whose rotation failed, was rate-limited, was skipped, returned the same address, or stayed at the limit after rotation never sends `"continue"`. The chat keeps its original limit error and a later request can try again.
+- **Auto-reset activity**: Every completed wave is saved (up to 100 entries) with its trigger sessions, rotation mode, egress outcome, probe result, rounds, prompt decision and reason, prompted sessions, and any prompts that failed. View or clear it in **Settings > Network > Auto-reset activity**, with `hrazcode egress auto-reset [--limit N] [--json] [--clear]`, or in the redacted debug report (`autoResets`).
+- **Clearer copy**: Network settings, TUI HrazCode settings, and the network docs now describe the trigger-only prompting behavior.
+
 ## v1.0.0 — 2026-12-29
 
 ### Highlights

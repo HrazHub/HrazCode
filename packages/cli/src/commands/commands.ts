@@ -480,6 +480,23 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
         Spec.make("stop", {
           description: "Stop the tunnel; the selected mode stays saved",
         }),
+        Spec.make("auto-reset", {
+          description: "Show recent auto-reset activity, or clear the saved history",
+          params: {
+            limit: Flag.Int("limit").pipe(
+              Flag.withDescription("Number of recent auto-reset waves to show (1-100)"),
+              Flag.withDefault(50),
+            ),
+            json: Flag.Boolean("json").pipe(
+              Flag.withDescription("Output auto-reset activity as JSON"),
+              Flag.withDefault(false),
+            ),
+            clear: Flag.Boolean("clear").pipe(
+              Flag.withDescription("Clear the saved auto-reset activity history"),
+              Flag.withDefault(false),
+            ),
+          },
+        }),
         Spec.make("logs", {
           description: "Show the persistent network diagnostics log",
           params: {

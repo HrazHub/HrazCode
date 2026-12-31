@@ -340,7 +340,7 @@ export function DialogHrazcodeSettings() {
         title: "Auto reset",
         category: "Network",
         value: "autoReset",
-        description: `When opencode.ai returns a free-usage limit error, reset local usage counters, rotate egress when a tunnel is active, and send "continue" to the triggering session and active root sessions. Master switch for automatic recovery.${
+        description: `When opencode.ai returns a free-usage limit error, reset local usage counters, rotate egress when a tunnel is active, and send "continue" only to the session that hit the limit. Master switch for automatic recovery.${
           data.sources.autoReset ? sourceNote(data.sources.autoReset) : ""
         }`,
         keywords: "auto reset free usage limit continue counters rotate recovery",

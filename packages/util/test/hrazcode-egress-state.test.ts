@@ -340,6 +340,18 @@ describe("egress diagnostics", () => {
       dependencies: [{ id: "usque", ok: true }],
       snapshot: { mode: "warp", phase: "ready", exitIp: "203.0.113.9" },
       rotations: [],
+      autoResets: [
+        {
+          at: 1_700_000_000_000,
+          triggers: ["ses_2"],
+          rotate: "warp",
+          probe: "ok",
+          rounds: 1,
+          prompt: true,
+          reason: "probe-ok",
+          participants: ["ses_2"],
+        },
+      ],
       burned: [],
       requestLog: [],
       ipUsage: [],
@@ -349,6 +361,8 @@ describe("egress diagnostics", () => {
     expect(report).toContain('"version": "1.1.0"')
     expect(report).toContain("## dependencies")
     expect(report).toContain('"exitIp": "203.0.113.9"')
+    expect(report).toContain("## autoResets")
+    expect(report).toContain('"reason": "probe-ok"')
     expect(report).toContain("## logTail")
     expect(report).not.toContain("topsecret")
     expect(report).not.toContain("set-me-not")

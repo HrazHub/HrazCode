@@ -51,6 +51,7 @@ const core = await import("@opencode/core/hrazcode-abliterated")
 const settings = await import("@opencode/util/hrazcode-settings")
 const state = await import("@opencode/util/hrazcode-egress-state")
 const history = await import("@opencode/util/hrazcode-egress-history")
+const autoResetHistory = await import("@opencode/util/hrazcode-auto-reset-history")
 const router = await import("@opencode/util/hrazcode-egress-router")
 const service = await import("@opencode/core/hrazcode-egress-service")
 
@@ -69,6 +70,7 @@ afterEach(() => {
   service._resetEgressServiceForTests()
   state.resetEgressSnapshot()
   history.resetEgressHistory()
+  autoResetHistory.clearAutoResetActivity()
   fs.rmSync(path.join(root, "opencode"), { recursive: true, force: true })
   fs.rmSync(path.join(root, "state"), { recursive: true, force: true })
   fs.rmSync(path.join(root, "desktop"), { recursive: true, force: true })
@@ -271,6 +273,43 @@ describe("HrazCode server routes", () => {
       expect(cleared.status).toBe(200)
       expect(cleared.json).toMatchObject({ ok: true, burned: [] })
       expect(history.burnedIps()).toEqual([])
+
+      // Auto-reset activity history is persisted, readable, limited, and clearable.
+      const activity = {
+        at: now,
+        triggers: ["ses_2"],
+        rotate: "warp",
+        egress: { status: "rotated", ipBefore: "203.0.113.1", ipAfter: "203.0.113.2" },
+        probe: "ok",
+        rounds: 1,
+        prompt: true,
+        reason: "probe-ok",
+        participants: ["ses_2"],
+      } as const
+      autoResetHistory.recordAutoResetActivity(activity, now)
+      autoResetHistory.recordAutoResetActivity(
+        { ...activity, at: now + 1, triggers: ["ses_1"], prompt: false, reason: "rotation-skipped", participants: [] },
+        now + 1,
+      )
+      const autoReset = yield* Effect.promise(() => call(routes, "GET", "/_hrazcode/egress/auto-reset"))
+      expect(autoReset.status).toBe(200)
+      expect(autoReset.json).toEqual({
+        ok: true,
+        entries: [
+          { ...activity, at: now + 1, triggers: ["ses_1"], prompt: false, reason: "rotation-skipped", participants: [] },
+          activity,
+        ],
+      })
+      const limitedReset = yield* Effect.promise(() =>
+        call(routes, "GET", "/_hrazcode/egress/auto-reset?limit=1"),
+      )
+      expect(limitedReset.status).toBe(200)
+      expect(limitedReset.json.entries).toHaveLength(1)
+      expect(limitedReset.json.entries[0].at).toBe(now + 1)
+      const clearedReset = yield* Effect.promise(() => call(routes, "POST", "/_hrazcode/egress/auto-reset/clear"))
+      expect(clearedReset.status).toBe(200)
+      expect(clearedReset.json).toEqual({ ok: true, entries: [] })
+      expect(autoResetHistory.autoResetActivity()).toEqual([])
 
       // The per-request log comes from the live snapshot, and the public
       // state never exposes tunnel credentials.
@@ -826,12 +865,23 @@ describe("HrazCode server routes", () => {
       expect(setupTorCalls).toBe(2)
 
       // Diagnostics mask bridge lines by default; includeBridges=1 shows them.
+      autoResetHistory.recordAutoResetActivity({
+        at: 1_700_000_000_000,
+        triggers: ["ses_diag"],
+        rotate: "none",
+        rounds: 0,
+        prompt: false,
+        reason: "rotation-skipped",
+        participants: [],
+      })
       const diag = yield* Effect.promise(() => call(routes, "GET", "/_hrazcode/egress/diagnostics?format=json"))
       expect(diag.status).toBe(200)
       expect(diag.json.ok).toBe(true)
       expect(diag.json.report).toContain("HrazCode debug report")
       expect(diag.json.report).toContain("obfs4 [redacted]")
       expect(diag.json.report).not.toContain("cert=abc")
+      expect(diag.json.report).toContain("## autoResets")
+      expect(diag.json.report).toContain("ses_diag")
       const full = yield* Effect.promise(() =>
         call(routes, "GET", "/_hrazcode/egress/diagnostics?format=json&includeBridges=1"),
       )
